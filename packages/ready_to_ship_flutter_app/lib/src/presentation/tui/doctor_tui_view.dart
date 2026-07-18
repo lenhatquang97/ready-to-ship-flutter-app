@@ -1,11 +1,8 @@
 import 'package:ready_to_ship_plugin_sdk/ready_to_ship_plugin_sdk.dart';
 
 import 'doctor_tui_state.dart';
+import 'doctor_tui_text.dart';
 import 'doctor_tui_theme.dart';
-
-final _ansiPattern = RegExp(r'\x1B\[[0-9;]*m');
-
-int visibleWidth(String value) => value.replaceAll(_ansiPattern, '').length;
 
 String renderDoctorFrame(DoctorTuiState state, DoctorTuiTheme theme) {
   final width = state.width;
@@ -129,7 +126,5 @@ String _footer(int width) => width < 55
 
 String _clip(String value, int width) {
   if (visibleWidth(value) <= width) return value;
-  final plain = value.replaceAll(_ansiPattern, '');
-  if (width <= 1) return plain.substring(0, width);
-  return '${plain.substring(0, width - 1)}…';
+  return clipVisible(value, width);
 }
