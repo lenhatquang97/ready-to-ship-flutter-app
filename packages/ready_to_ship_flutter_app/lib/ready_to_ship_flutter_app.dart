@@ -2,6 +2,8 @@ library;
 
 export 'src/scoring.dart';
 export 'src/config.dart';
+export 'src/application/cancellation_token.dart';
+export 'src/application/streaming_doctor_run.dart';
 export 'src/cli.dart';
 export 'src/doctor_service.dart';
 export 'src/lifecycle.dart';

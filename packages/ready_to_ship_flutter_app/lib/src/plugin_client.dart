@@ -5,3 +5,7 @@ abstract interface class PluginClient {
 
   Future<List<CheckResult>> check(CheckRequest request);
 }
+
+abstract interface class CancellablePluginClient implements PluginClient {
+  Future<void> cancel();
+}
