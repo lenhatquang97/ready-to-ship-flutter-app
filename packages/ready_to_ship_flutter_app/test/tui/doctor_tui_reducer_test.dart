@@ -25,11 +25,19 @@ void main() {
     expect(state.session.expandedCheckIds, {'ios.privacy'});
   });
 
-  test('right expands and left collapses', () {
+  test('right and left set expansion while space toggles it', () {
     var state = DoctorTuiState(session: const DoctorSession(results: results));
     state = reduceDoctorTui(state, mapDoctorKey('right', state));
     expect(state.session.expandedCheckIds, {'android.signing'});
+    state = reduceDoctorTui(state, mapDoctorKey('right', state));
+    expect(state.session.expandedCheckIds, {'android.signing'});
     state = reduceDoctorTui(state, mapDoctorKey('left', state));
+    expect(state.session.expandedCheckIds, isEmpty);
+    state = reduceDoctorTui(state, mapDoctorKey('left', state));
+    expect(state.session.expandedCheckIds, isEmpty);
+    state = reduceDoctorTui(state, mapDoctorKey('space', state));
+    expect(state.session.expandedCheckIds, {'android.signing'});
+    state = reduceDoctorTui(state, mapDoctorKey('space', state));
     expect(state.session.expandedCheckIds, isEmpty);
   });
 
