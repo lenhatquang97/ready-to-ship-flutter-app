@@ -4,12 +4,12 @@ String stripAnsi(String value) => value.replaceAll(_ansiPattern, '');
 
 int visibleWidth(String value) => stripAnsi(value).length;
 
-String clipVisible(String value, int width) {
+String clipVisible(String value, int width, {String ellipsis = '…'}) {
   final plain = stripAnsi(value);
   if (width <= 0) return '';
   if (plain.length <= width) return plain;
-  if (width == 1) return '…';
-  return '${plain.substring(0, width - 1)}…';
+  if (ellipsis.length >= width) return ellipsis.substring(0, width);
+  return '${plain.substring(0, width - ellipsis.length)}$ellipsis';
 }
 
 List<String> wrapText(String value, int width) {

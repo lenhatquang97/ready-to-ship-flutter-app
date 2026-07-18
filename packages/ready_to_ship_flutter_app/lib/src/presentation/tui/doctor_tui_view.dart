@@ -7,9 +7,8 @@ import 'doctor_tui_theme.dart';
 String renderDoctorFrame(DoctorTuiState state, DoctorTuiTheme theme) {
   final width = state.width;
   final report = state.report;
-  final mark = theme.useGlyphs ? '◇' : '*';
   final header = <String>[
-    theme.accent('$mark READY TO SHIP'),
+    theme.accent('${theme.brandMark} READY TO SHIP'),
     _headerStatus(state, report, theme),
     '',
     _filterLine(state, theme),
@@ -19,7 +18,7 @@ String renderDoctorFrame(DoctorTuiState state, DoctorTuiTheme theme) {
   final body = <String>[];
   var selectedBodyLine = 0;
   if (state.session.running && findings.isEmpty) {
-    body.add(theme.accent('  Running production checks…'));
+    body.add(theme.accent('  Running production checks${theme.ellipsis}'));
   } else if (findings.isEmpty) {
     body.add(theme.muted('  No findings match this view.'));
   } else {
@@ -38,7 +37,7 @@ String renderDoctorFrame(DoctorTuiState state, DoctorTuiTheme theme) {
   if (state.showHelp) {
     context.addAll([
       theme.accent('KEYBOARD HELP'),
-      '  ↑↓/jk move   enter expand   f filter   / search',
+      theme.helpNavigationHint,
       '  y copy       r rerun        ? help     q quit',
     ]);
   } else if (state.showCancelConfirmation) {
@@ -49,7 +48,7 @@ String renderDoctorFrame(DoctorTuiState state, DoctorTuiTheme theme) {
     context.add(theme.muted(state.notice!));
   }
 
-  final tail = <String>[...context, '', theme.muted(_footer(width))];
+  final tail = <String>[...context, '', theme.muted(_footer(width, theme))];
   final bodyHeight = (state.height - header.length - tail.length).clamp(
     1,
     state.height,
@@ -61,7 +60,10 @@ String renderDoctorFrame(DoctorTuiState state, DoctorTuiTheme theme) {
     visibleBody.add('');
   }
   final lines = [...header, ...visibleBody, ...tail];
-  return lines.take(state.height).map((line) => _clip(line, width)).join('\n');
+  return lines
+      .take(state.height)
+      .map((line) => _clip(line, width, theme))
+      .join('\n');
 }
 
 String _headerStatus(
@@ -69,25 +71,27 @@ String _headerStatus(
   DoctorReport? report,
   DoctorTuiTheme theme,
 ) {
-  if (state.session.running) return theme.accent('Checking your release…');
+  if (state.session.running) {
+    return theme.accent('Checking your release${theme.ellipsis}');
+  }
   if (report == null) return theme.muted('Waiting for results');
   final verdict = report.ready ? 'READY' : 'NOT READY';
-  final label = '${report.score.toStringAsFixed(1)}% · $verdict';
+  final label = '${report.score.toStringAsFixed(1)}%${theme.separator}$verdict';
   return report.ready ? theme.success(label) : theme.danger(label);
 }
 
 String _filterLine(DoctorTuiState state, DoctorTuiTheme theme) {
   final query = state.session.query.isEmpty
       ? ''
-      : ' · “${state.session.query}”';
+      : '${theme.separator}${theme.quote(state.session.query)}';
   return theme.muted(
     'Findings ${state.session.visibleFindings.length}/${state.session.results.length}'
-    ' · ${state.session.filter.name}$query',
+    '${theme.separator}${state.session.filter.name}$query',
   );
 }
 
 String _findingLine(CheckResult finding, bool selected, DoctorTuiTheme theme) {
-  final focus = selected ? '❯' : ' ';
+  final focus = selected ? theme.selected : ' ';
   final status = switch (finding.status) {
     CheckStatus.pass => 'PASS',
     CheckStatus.warning => 'WARN',
@@ -120,11 +124,10 @@ Iterable<String> _details(
   }
 }
 
-String _footer(int width) => width < 55
-    ? 'jk move · enter expand · ? help · q quit'
-    : '↑↓/jk move · enter expand · f filter · / search · y copy · r rerun · ? help · q quit';
+String _footer(int width, DoctorTuiTheme theme) =>
+    width < 55 ? theme.compactFooterHint : theme.fullFooterHint;
 
-String _clip(String value, int width) {
+String _clip(String value, int width, DoctorTuiTheme theme) {
   if (visibleWidth(value) <= width) return value;
-  return clipVisible(value, width);
+  return clipVisible(value, width, ellipsis: theme.ellipsis);
 }

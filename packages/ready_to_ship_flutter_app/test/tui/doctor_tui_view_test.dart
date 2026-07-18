@@ -63,6 +63,23 @@ void main() {
     expect(visibleWidth(frame.split('\n').first), lessThanOrEqualTo(40));
   });
 
+  test('renders an ASCII-only frame when glyphs are disabled', () {
+    final frame = renderDoctorFrame(
+      DoctorTuiState(
+        session: DoctorSession(
+          results: report.results,
+          expandedCheckIds: {'android.signing'},
+        ),
+        report: report,
+        width: 80,
+        height: 24,
+      ),
+      const DoctorTuiTheme(useColor: false, useGlyphs: false),
+    );
+
+    expect(frame.runes.every((rune) => rune <= 0x7f), isTrue);
+  });
+
   test('keeps the focused finding and keyboard footer inside the viewport', () {
     final findings = List.generate(
       20,
