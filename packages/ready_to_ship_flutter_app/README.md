@@ -22,7 +22,7 @@ ready-to-ship-flutter-app doctor --color never
 
 ## Framed doctor experience
 
-The TUI displays the framed `✦ Ready to Ship · Flutter Doctor` title immediately. While checks run, a progressive plugin meter shows completed and total plugins, the active plugin, and findings as they arrive. The final `READY` or `NOT READY` verdict and score are authoritative only after the complete report arrives; no provisional score is shown while checks are running.
+Where terminal space permits, the TUI immediately displays the yellow framed `✦ Ready to Ship · Flutter Doctor` title. The constrained layout uses an unframed single-line title to preserve room for readiness information and findings. While checks run, a progressive plugin meter shows completed and total plugins, the active plugin, and findings as they arrive. The final `READY` or `NOT READY` verdict and score are authoritative only after the complete report arrives; no provisional score is shown while checks are running.
 
 The layout responds to the available width and height with wide, standard, compact, and constrained modes. Findings reflow within the viewport, and expanded evidence, impact, remediation, and duration text wraps instead of being cut off.
 
@@ -34,7 +34,7 @@ Status glyphs identify each finding:
 - `✓` passed
 - `–` skipped
 
-The selected finding is marked with `❯`. On terminals without glyph support, readable ASCII symbols are used instead.
+The selected finding is marked with `❯`. Use `--color never` or `NO_COLOR` for color-free output; status glyphs and labels remain visible without color.
 
 ## Keyboard controls
 
