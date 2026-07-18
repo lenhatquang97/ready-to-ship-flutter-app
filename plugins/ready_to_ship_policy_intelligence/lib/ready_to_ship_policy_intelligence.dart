@@ -260,14 +260,8 @@ String _responseText(Map<String, Object?> body) {
   throw const FormatException('OpenAI response contained no output_text.');
 }
 
-const _allowedHosts = {
-  'support.google.com',
-  'developer.android.com',
-  'developer.apple.com',
-  'www.apple.com',
-};
+const _allowedHosts = {'support.google.com', 'developer.android.com'};
 
 const _defaultSources = [
   'https://support.google.com/googleplay/android-developer/topic/9858052',
-  'https://developer.apple.com/app-store/review/guidelines/',
 ];

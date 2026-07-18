@@ -20,17 +20,21 @@ Commit `.ready_to_ship.yaml` and `ready_to_ship.lock`. The default verdict requi
 In an interactive terminal, `doctor` opens a yellow keyboard dashboard. It streams plugin progress and lets you inspect evidence without modifying the project:
 
 ```text
-◇ READY TO SHIP
-82.0% · NOT READY
-
-Findings 12/12 · blockers
-❯ android.signing  [FAIL] Release uses debug signing.
-    Fix: Configure a protected upload key.
-
-↑↓/jk move · enter expand · f filter · / search · y copy · r rerun · ? help · q quit
+✦ Ready to Ship
+NOT READY · Score 82% · Target 90%
+critical blocker · F1 W0 M0 P0 S0
+FINDINGS 1/1 · all
+❯ ● android.signing
+    Debug signing blocks release.
+    Evidence: Debug certificate.
+    Fix: Use upload key.
+───────────────────────────────────
+jk · enter · ? · q
 ```
 
-Use Arrow keys or `j`/`k` to move, Enter or Space to expand, `f` to cycle filters, `/` to search, `y` to copy, `r` to rerun, `?` for help, and `q` to quit. Ctrl-C or confirmed cancellation exits `130` and restores the terminal.
+The frame and optional counts compress as the viewport shrinks; even the minimum layout retains the run phase or verdict, selected finding header and summary, and compact help/quit affordances. Supported terminals use yellow branding plus semantic status colors. `NO_COLOR` or `--color never` removes ANSI color while preserving glyph and text labels.
+
+Use Arrow keys or `j`/`k` to move, Enter or Space to expand, `f` to cycle filters, `/` to search, `y` to copy, `r` to rerun, `?` for help, and `q` or Escape to quit. Ctrl-C or confirmed cancellation exits `130` and restores the terminal.
 
 The output adapts automatically:
 

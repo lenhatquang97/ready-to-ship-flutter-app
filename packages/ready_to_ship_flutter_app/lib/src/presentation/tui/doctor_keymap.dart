@@ -31,7 +31,7 @@ DoctorTuiAction mapDoctorKey(String key, DoctorTuiState state) {
     'y' => const CopyTuiAction(),
     'r' => const RerunTuiAction(),
     '?' => const ToggleHelpTuiAction(),
-    'q' => const QuitTuiAction(),
+    'q' || 'escape' => const QuitTuiAction(),
     _ => const NoopTuiAction(),
   };
 }

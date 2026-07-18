@@ -78,4 +78,75 @@ void main() {
       throwsA(isA<FormatException>()),
     );
   });
+
+  test('defaults to Android official sources only', () async {
+    final project = Directory.systemTemp.createTempSync('policy-defaults-');
+    addTearDown(() => project.deleteSync(recursive: true));
+    final fetched = <Uri>[];
+    final plugin = PolicyIntelligencePlugin(
+      fetchSource: (uri) async {
+        fetched.add(uri);
+        return 'No policy changes.';
+      },
+      analyzePolicy: (content, source, model, apiKey) async => const [],
+      apiKeyProvider: () => 'key',
+    );
+
+    final results = await plugin.check(
+      CheckRequest(
+        protocolVersion: protocolVersion,
+        projectRoot: project.path,
+        platforms: const {'android'},
+        offline: false,
+      ),
+    );
+
+    expect(plugin.manifest.supportedPlatforms, {'android'});
+    expect(fetched, isNotEmpty);
+    expect(
+      fetched.every(
+        (uri) =>
+            uri.scheme == 'https' &&
+            {'support.google.com', 'developer.android.com'}.contains(uri.host),
+      ),
+      isTrue,
+    );
+    expect(fetched.every((uri) => !uri.host.contains('apple')), isTrue);
+    expect(results.single.status, CheckStatus.pass);
+    final cache =
+        jsonDecode(
+              File(
+                '${project.path}/.dart_tool/ready_to_ship/policy_proposals.json',
+              ).readAsStringSync(),
+            )
+            as Map<String, Object?>;
+    expect(cache['proposals'], isEmpty);
+  });
+
+  test('rejects Apple sources from the Android-only allowlist', () async {
+    final project = Directory.systemTemp.createTempSync('policy-apple-');
+    addTearDown(() => project.deleteSync(recursive: true));
+    final plugin = PolicyIntelligencePlugin(
+      fetchSource: (uri) async => 'Apple source',
+      analyzePolicy: (content, source, model, apiKey) async => const [],
+      apiKeyProvider: () => 'key',
+    );
+
+    expect(
+      () => plugin.check(
+        CheckRequest(
+          protocolVersion: protocolVersion,
+          projectRoot: project.path,
+          platforms: const {'android'},
+          offline: false,
+          configuration: const {
+            'sources': [
+              'https://developer.apple.com/app-store/review/guidelines/',
+            ],
+          },
+        ),
+      ),
+      throwsA(isA<FormatException>()),
+    );
+  });
 }

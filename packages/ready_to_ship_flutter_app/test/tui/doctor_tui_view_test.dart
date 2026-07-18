@@ -213,58 +213,78 @@ void main() {
     expect(styled, contains('\x1B[38;5;196mcritical blocker\x1B[0m'));
   });
 
-  test('preserves critical final readiness in a minimum 20x8 frame', () {
-    final state = _notReadyState.copyWith(width: 20, height: 8);
-    final frame = renderDoctorFrame(
-      state,
-      const DoctorTuiTheme(useColor: false),
-    );
+  test(
+    'preserves final verdict and selected finding in a minimum 20x8 frame',
+    () {
+      final state = _notReadyState.copyWith(width: 20, height: 8);
+      final frame = renderDoctorFrame(
+        state,
+        const DoctorTuiTheme(useColor: false),
+      );
 
-    expect(frame.split('\n'), hasLength(8));
-    expect(frame, contains('NOT READY'));
-    expect(frame, contains('Score 82%'));
-    expect(frame, contains('Target 90%'));
-    expect(frame, contains('critical blocker'));
-    for (final count in ['F1', 'W1', 'M0', 'P1', 'S0']) {
-      expect(frame, contains(count));
-    }
-    expect(frame.split('\n').every((line) => visibleWidth(line) <= 20), isTrue);
+      expect(frame.split('\n'), hasLength(8));
+      expect(frame, contains('NOT READY'));
+      expect(frame, contains('❯ ● android.signing'));
+      expect(frame, contains('Release uses'));
+      expect(frame, isNot(contains('F1 W1 M0 P1 S0')));
+      expect(
+        frame.split('\n').every((line) => visibleWidth(line) <= 20),
+        isTrue,
+      );
 
-    final readiness = renderDoctorReadiness(
-      state,
-      DoctorTuiLayout.fromViewport(state.width, state.height),
-      const DoctorTuiTheme(useColor: false),
-    );
-    expect(
-      readiness,
-      containsAllInOrder(['NOT READY', 'Score 82%', 'Target 90%']),
-    );
-    expect(
-      readiness.singleWhere((line) => line.startsWith('F1')),
-      'F1 W1 M0 P1 S0',
-    );
+      final styledFrame = renderDoctorFrame(state, const DoctorTuiTheme());
+      expect(styledFrame, contains('\x1B[38;5;196mNOT READY · 82/90%\x1B[0m'));
+    },
+  );
 
-    final styledFrame = renderDoctorFrame(state, const DoctorTuiTheme());
-    expect(styledFrame, contains('\x1B[38;5;196mNOT READY\x1B[0m'));
-    expect(styledFrame, contains('\x1B[38;5;196mScore 82%\x1B[0m'));
-    expect(styledFrame, contains('\x1B[38;5;196mTarget 90%\x1B[0m'));
-    expect(styledFrame, contains('\x1B[38;5;245mF1 W1 M0 P1 S0\x1B[0m'));
-  });
+  test(
+    'preserves running phase and selected finding in a minimum 20x8 frame',
+    () {
+      final state = _runningState.copyWith(width: 20, height: 8);
+      final frame = renderDoctorFrame(
+        state,
+        const DoctorTuiTheme(useColor: false),
+      );
 
-  test('preserves running progress in a minimum 20x8 frame', () {
-    final state = _runningState.copyWith(width: 20, height: 8);
-    final frame = renderDoctorFrame(
-      state,
-      const DoctorTuiTheme(useColor: false),
-    );
+      expect(frame.split('\n'), hasLength(8));
+      expect(frame, contains('CHECKING'));
+      expect(frame, contains('❯ ▲ android.permiss'));
+      expect(frame, contains('Review sensitive'));
+      expect(frame, isNot(contains('F0 W1 M0 P0 S0')));
+      expect(
+        frame.split('\n').every((line) => visibleWidth(line) <= 20),
+        isTrue,
+      );
+    },
+  );
 
-    expect(frame.split('\n'), hasLength(8));
-    expect(frame, contains('CHECKING'));
-    expect(frame, contains('1/3'));
-    expect(frame, contains('checking…'));
-    expect(frame, contains('F0 W1 M0 P0 S0'));
-    expect(frame.split('\n').every((line) => visibleWidth(line) <= 20), isTrue);
-  });
+  test(
+    'drops optional readiness rows whenever a constrained body needs them',
+    () {
+      for (final state in [
+        _notReadyState.copyWith(width: 20, height: 10),
+        _runningState.copyWith(width: 20, height: 10),
+      ]) {
+        final frame = renderDoctorFrame(
+          state,
+          const DoctorTuiTheme(useColor: false),
+        );
+
+        expect(frame, contains('❯'));
+        expect(
+          frame,
+          contains(
+            state.phase == DoctorTuiPhase.running
+                ? 'Review sensitive'
+                : 'Release uses',
+          ),
+        );
+        expect(frame, isNot(contains('F0 W1 M0 P0 S0')));
+        expect(frame, isNot(contains('F1 W1 M0 P1 S0')));
+        expect(frame.split('\n'), hasLength(10));
+      }
+    },
+  );
 
   test('keeps running labels when active plugin metadata is long', () {
     final state = _runningState.copyWith(
@@ -386,7 +406,97 @@ void main() {
     );
 
     expect(frame, contains('❯ ▲ check.19'));
+    expect(frame, contains('Finding 19 has enough text'));
+    final lines = frame.split('\n');
+    final selectedLine = lines.indexWhere((line) => line.contains('check.19'));
+    expect(lines[selectedLine + 1], contains('Finding 19 has enough text'));
+    expect(lines[selectedLine + 2].trim(), 'line.');
     expect(frame, contains('↑↓/jk move'));
-    expect(frame.split('\n'), hasLength(12));
+    expect(lines, hasLength(12));
+  });
+
+  test(
+    'reveals selected detail when expanding at the bottom of the viewport',
+    () {
+      final findings = List.generate(
+        8,
+        (index) => CheckResult(
+          checkId: 'check.$index',
+          status: CheckStatus.warning,
+          summary: 'Summary $index',
+          evidence: ['Expanded evidence $index'],
+        ),
+      );
+      final collapsed = DoctorTuiState(
+        session: DoctorSession(results: findings, selectedIndex: 7),
+        width: 60,
+        height: 12,
+      );
+      final expanded = collapsed.copyWith(
+        session: DoctorSession(
+          results: findings,
+          selectedIndex: 7,
+          expandedCheckIds: const {'check.7'},
+        ),
+      );
+
+      final collapsedFrame = renderDoctorFrame(
+        collapsed,
+        const DoctorTuiTheme(useColor: false),
+      );
+      final expandedFrame = renderDoctorFrame(
+        expanded,
+        const DoctorTuiTheme(useColor: false),
+      );
+
+      expect(expandedFrame, contains('❯ ▲ check.7'));
+      expect(expandedFrame, contains('Summary 7'));
+      expect(expandedFrame, contains('Evidence: Expanded evidence 7'));
+      expect(expandedFrame, isNot(equals(collapsedFrame)));
+    },
+  );
+
+  test('sanitizes plugin-controlled text and stays within viewport bounds', () {
+    const hostile = CheckResult(
+      checkId: 'bad\x1B]0;owned\x07.id\x1B[2J',
+      status: CheckStatus.fail,
+      summary: 'summary\nforged\x00\x9B1A',
+      evidence: ['evidence\x1B]8;;https://evil\x07link\x1B]8;;\x07'],
+      remediation: 'fix\r\nmove\x1B[10A',
+      metadata: {
+        'plugin': 'plugin\x1B[31mred\x1B[0m',
+        'impact': 'impact\x1B[2Jclear',
+      },
+    );
+    final state = DoctorTuiState(
+      session: const DoctorSession(
+        results: [hostile],
+        expandedCheckIds: {'bad\x1B]0;owned\x07.id\x1B[2J'},
+      ),
+      report: const DoctorReport(
+        score: 10,
+        threshold: 90,
+        ready: false,
+        hasCriticalFailure: true,
+        categoryScores: {},
+        results: [hostile],
+        diagnostics: ['diagnostic\nforged\x1B[2J'],
+      ),
+      executionDiagnostics: const ['execution\x1B]0;owned\x07safe\nnext'],
+      width: 32,
+      height: 20,
+    );
+
+    final frame = renderDoctorFrame(state, const DoctorTuiTheme());
+    final plain = stripAnsi(frame);
+
+    expect(frame, isNot(contains('\x1B]')));
+    expect(frame, isNot(contains('\x1B[2J')));
+    expect(frame, isNot(contains('\x1B[10A')));
+    expect(frame, isNot(contains('\x9B')));
+    expect(plain, contains('summary forged'));
+    expect(plain, contains('executionsafe next'));
+    expect(frame.split('\n'), hasLength(20));
+    expect(frame.split('\n').every((line) => visibleWidth(line) <= 32), isTrue);
   });
 }

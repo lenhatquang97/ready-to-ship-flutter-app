@@ -46,6 +46,6 @@ The selected finding is marked with `❯`. Use `--color never` or `NO_COLOR` for
 - `y`: copy the selected finding
 - `r`: rerun the doctor
 - `?`: toggle help
-- `q`: quit; while a run is active, confirm cancellation when prompted
+- `q` or Escape: quit; while a run is active, confirm cancellation when prompted
 
 See the [repository README](https://github.com/lenhatquang97/ready-to-ship-flutter-app) for configuration, architecture, plugin authoring, security, and CI usage.

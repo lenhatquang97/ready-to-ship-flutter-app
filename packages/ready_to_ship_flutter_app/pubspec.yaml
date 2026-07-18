@@ -9,6 +9,7 @@ executables:
   ready-to-ship-flutter-app: ready_to_ship_flutter_app
 dependencies:
   args: ^2.7.0
+  characters: ^1.4.1
   crypto: ^3.0.7
   dart_tui: ^1.0.0
   http: ^1.6.0

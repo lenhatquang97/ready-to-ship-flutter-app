@@ -6,10 +6,19 @@ import '../doctor_tui_text.dart';
 import '../doctor_tui_theme.dart';
 
 final class DoctorFindingsBlock {
-  const DoctorFindingsBlock({required this.lines, required this.selectedLine});
+  const DoctorFindingsBlock({
+    required this.lines,
+    required this.selectedStartLine,
+    required this.selectedSummaryEndLine,
+    this.selectedDetailLine,
+  });
 
   final List<String> lines;
-  final int selectedLine;
+  final int selectedStartLine;
+  final int selectedSummaryEndLine;
+  final int? selectedDetailLine;
+
+  int get selectedLine => selectedStartLine;
 }
 
 DoctorFindingsBlock renderDoctorFindings(
@@ -27,7 +36,9 @@ DoctorFindingsBlock renderDoctorFindings(
       '${theme.separator}${state.session.filter.name}$query',
     ),
   ];
-  var selectedLine = 0;
+  var selectedStartLine = 0;
+  var selectedSummaryEndLine = 0;
+  int? selectedDetailLine;
 
   if (findings.isEmpty) {
     lines.add(
@@ -37,22 +48,39 @@ DoctorFindingsBlock renderDoctorFindings(
             : '  No findings match this view.',
       ),
     );
-    return DoctorFindingsBlock(lines: lines, selectedLine: selectedLine);
+    return DoctorFindingsBlock(
+      lines: lines,
+      selectedStartLine: selectedStartLine,
+      selectedSummaryEndLine: selectedSummaryEndLine,
+    );
   }
 
   final width = layout.contentWidth;
   for (var index = 0; index < findings.length; index++) {
     final finding = findings[index];
     final selected = index == state.session.selectedIndex;
-    if (selected) selectedLine = lines.length;
+    if (selected) selectedStartLine = lines.length;
     lines.add(_findingHeader(finding, selected, width, theme));
-    lines.addAll(_summaryLines(finding.summary, width));
+    final summaries = _summaryLines(finding.summary, width);
+    lines.addAll(summaries);
+    if (selected) {
+      selectedSummaryEndLine = summaries.isEmpty
+          ? selectedStartLine
+          : selectedStartLine + summaries.length;
+    }
     if (state.session.expandedCheckIds.contains(finding.checkId)) {
-      lines.addAll(_detailLines(finding, width, theme));
+      final details = _detailLines(finding, width, theme);
+      if (selected && details.isNotEmpty) selectedDetailLine = lines.length;
+      lines.addAll(details);
     }
   }
 
-  return DoctorFindingsBlock(lines: lines, selectedLine: selectedLine);
+  return DoctorFindingsBlock(
+    lines: lines,
+    selectedStartLine: selectedStartLine,
+    selectedSummaryEndLine: selectedSummaryEndLine,
+    selectedDetailLine: selectedDetailLine,
+  );
 }
 
 String _findingHeader(
@@ -69,13 +97,18 @@ String _findingHeader(
     CheckStatus.pass => theme.success(theme.passed),
     CheckStatus.skipped => theme.muted(theme.skipped),
   };
-  final id = clipVisible(finding.checkId, width - 4, ellipsis: theme.ellipsis);
+  final id = clipVisible(
+    sanitizeTerminalText(finding.checkId),
+    width - 4,
+    ellipsis: theme.ellipsis,
+  );
   final styledId = selected ? theme.accent(id) : id;
   return '$marker $glyph $styledId';
 }
 
 List<String> _summaryLines(String summary, int width) => [
-  for (final line in wrapText(summary, width - 4)) '    $line',
+  for (final line in wrapText(sanitizeTerminalText(summary), width - 4))
+    '    $line',
 ];
 
 List<String> _detailLines(
@@ -133,5 +166,7 @@ List<String> _labeledDetail(
 
 String? _metadataString(CheckResult finding, String key) {
   final value = finding.metadata[key];
-  return value is String && value.trim().isNotEmpty ? value : null;
+  if (value is! String) return null;
+  final sanitized = sanitizeTerminalText(value).trim();
+  return sanitized.isNotEmpty ? sanitized : null;
 }

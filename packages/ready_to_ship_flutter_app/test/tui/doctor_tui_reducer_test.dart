@@ -81,4 +81,48 @@ void main() {
     expect(state.showCancelConfirmation, isFalse);
     expect(state.quitRequested, isFalse);
   });
+
+  test('escape quits a completed report', () {
+    var state = DoctorTuiState(session: const DoctorSession(results: results));
+
+    state = reduceDoctorTui(state, mapDoctorKey('escape', state));
+
+    expect(state.quitRequested, isTrue);
+    expect(state.showCancelConfirmation, isFalse);
+  });
+
+  test('escape requests cancellation confirmation during an active run', () {
+    var state = DoctorTuiState(
+      session: const DoctorSession(results: results, running: true),
+      phase: DoctorTuiPhase.running,
+    );
+
+    state = reduceDoctorTui(state, mapDoctorKey('escape', state));
+
+    expect(state.quitRequested, isFalse);
+    expect(state.showCancelConfirmation, isTrue);
+  });
+
+  test('escape still cancels search and dismisses cancellation', () {
+    var searching = DoctorTuiState(
+      session: const DoctorSession(results: results),
+      searching: true,
+      searchBuffer: 'android',
+    );
+    searching = reduceDoctorTui(searching, mapDoctorKey('escape', searching));
+    expect(searching.searching, isFalse);
+    expect(searching.quitRequested, isFalse);
+
+    var confirming = DoctorTuiState(
+      session: const DoctorSession(results: results, running: true),
+      phase: DoctorTuiPhase.running,
+      showCancelConfirmation: true,
+    );
+    confirming = reduceDoctorTui(
+      confirming,
+      mapDoctorKey('escape', confirming),
+    );
+    expect(confirming.showCancelConfirmation, isFalse);
+    expect(confirming.quitRequested, isFalse);
+  });
 }

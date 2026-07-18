@@ -8,8 +8,11 @@ import '../doctor_tui_theme.dart';
 List<String> renderDoctorReadiness(
   DoctorTuiState state,
   DoctorTuiLayout layout,
-  DoctorTuiTheme theme,
-) {
+  DoctorTuiTheme theme, {
+  bool minimumHeight = false,
+}) {
+  if (minimumHeight) return _minimumHeightLines(state, layout, theme);
+
   final lines = switch (state.phase) {
     DoctorTuiPhase.running => _runningLines(state, layout, theme),
     DoctorTuiPhase.complete => _completeLines(state, layout, theme),
@@ -43,6 +46,51 @@ List<String> renderDoctorReadiness(
     }
   }
   return lines;
+}
+
+List<String> _minimumHeightLines(
+  DoctorTuiState state,
+  DoctorTuiLayout layout,
+  DoctorTuiTheme theme,
+) => switch (state.phase) {
+  DoctorTuiPhase.running => [
+    theme.accent(
+      clipVisible(
+        'CHECKING${theme.separator}'
+        '${state.progress.finished}/${state.progress.total}',
+        layout.contentWidth,
+        ellipsis: theme.ellipsis,
+      ),
+    ),
+  ],
+  DoctorTuiPhase.complete => _minimumCompleteLines(state, layout, theme),
+  DoctorTuiPhase.cancelled => [theme.muted('CANCELLED')],
+  DoctorTuiPhase.error => [theme.danger('ERROR')],
+  DoctorTuiPhase.idle => [theme.muted('WAITING')],
+};
+
+List<String> _minimumCompleteLines(
+  DoctorTuiState state,
+  DoctorTuiLayout layout,
+  DoctorTuiTheme theme,
+) {
+  final report = state.report;
+  if (report == null) return [theme.muted('WAITING')];
+  final verdict = report.ready ? 'READY' : 'NOT READY';
+  final status = report.ready ? theme.success : theme.danger;
+  final scoreAndTarget =
+      '$verdict${theme.separator}'
+      '${_shortPercent(report.score)}/${_shortPercent(report.threshold)}%';
+  return [
+    status(
+      clipVisible(
+        scoreAndTarget,
+        layout.contentWidth,
+        ellipsis: theme.ellipsis,
+      ),
+    ),
+    if (report.hasCriticalFailure) theme.danger('critical blocker'),
+  ];
 }
 
 List<String> _runningLines(

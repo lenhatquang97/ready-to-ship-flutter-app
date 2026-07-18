@@ -12,6 +12,7 @@ export 'src/policy_acceptance.dart';
 export 'src/process_plugin_client.dart';
 export 'src/presentation/presentation_mode.dart';
 export 'src/presentation/presenter.dart';
+export 'src/presentation/terminal_text.dart';
 export 'src/presentation/tui/doctor_keymap.dart';
 export 'src/presentation/tui/doctor_tui_events.dart';
 export 'src/presentation/tui/doctor_tui_layout.dart';

@@ -6,7 +6,6 @@ The core provides process isolation, protocol/version validation, a five-minute 
 
 Configuration receives only safe values. Plugins that need a secret read it from their own environment. `.ready_to_ship.yaml`, `ready_to_ship.lock`, reports, evidence, and policy caches must never contain credentials or private signing material.
 
-Network plugins declare `requiresNetwork`. They run only when project policy allows network access and `--offline` is absent. Policy intelligence accepts HTTPS sources only from `support.google.com`, `developer.android.com`, `developer.apple.com`, and `www.apple.com`. Retrieved pages are treated as untrusted data, limited before analysis, and cached with URL, timestamp, and SHA-256 hash.
+Network plugins declare `requiresNetwork`. They run only when project policy allows network access and `--offline` is absent. The Android-only policy-intelligence plugin accepts HTTPS sources only from the official Google Play and Android hosts `support.google.com` and `developer.android.com`; Apple sources are neither fetched by default nor allowlisted. Retrieved pages are treated as untrusted data, limited before analysis, and cached with URL, timestamp, and SHA-256 hash.
 
 OpenAI extraction uses `store: false` and produces advisory proposals. AI text cannot create executable code or immediately change a readiness verdict. A developer must review the cited official source and run `policy accept` before the normalized rule enters versioned project policy.
-
