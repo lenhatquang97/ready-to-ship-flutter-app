@@ -27,11 +27,19 @@ List<String> renderDoctorReadiness(
     if (state.phase == DoctorTuiPhase.complete &&
         layout.density == DoctorTuiDensity.constrained &&
         state.report?.hasCriticalFailure == true) {
-      lines[1] =
-          '${theme.danger('critical blocker')}'
-          '${theme.separator}${theme.muted(compactCounts)}';
+      final combined = 'critical blocker${theme.separator}$compactCounts';
+      if (visibleWidth(combined) <= width) {
+        final blockerIndex = lines.indexWhere(
+          (line) => stripAnsi(line) == 'critical blocker',
+        );
+        lines[blockerIndex] =
+            '${theme.danger('critical blocker')}'
+            '${theme.separator}${theme.muted(compactCounts)}';
+      } else {
+        lines.addAll(_countsLines(state.session.results, layout, theme));
+      }
     } else {
-      lines.add(_countsLine(state.session.results, layout, theme));
+      lines.addAll(_countsLines(state.session.results, layout, theme));
     }
   }
   return lines;
@@ -47,19 +55,30 @@ List<String> _runningLines(
   final activeLabel = active.isEmpty ? 'none' : active.join(', ');
   final fraction = '${progress.finished}/${progress.total} plugins';
   final checking = 'checking${theme.ellipsis}';
+  final width = layout.contentWidth;
+  final heading = layout.density == DoctorTuiDensity.constrained
+      ? 'CHECKING${theme.separator}$fraction'
+      : 'CHECKING  $fraction';
+  final lines = <String>[];
 
-  if (layout.density == DoctorTuiDensity.constrained) {
-    return [
-      theme.accent('CHECKING${theme.separator}$fraction'),
-      'Active: $activeLabel${theme.separator}$checking',
-      _countsLine(state.session.results, layout, theme),
-    ];
+  if (visibleWidth(heading) <= width) {
+    lines.add(theme.accent(heading));
+  } else {
+    lines.add(theme.accent('CHECKING'));
+    lines.add(theme.accent('Plugins ${progress.finished}/${progress.total}'));
   }
-  return [
-    theme.accent('CHECKING  $fraction'),
-    'Active: $activeLabel${theme.separator}$checking',
-    _countsLine(state.session.results, layout, theme),
-  ];
+
+  final activeAndChecking = 'Active: $activeLabel${theme.separator}$checking';
+  if (visibleWidth(activeAndChecking) <= width) {
+    lines.add(activeAndChecking);
+  } else {
+    lines.add(
+      clipVisible('Active: $activeLabel', width, ellipsis: theme.ellipsis),
+    );
+    lines.add(theme.accent(checking));
+  }
+  lines.addAll(_countsLines(state.session.results, layout, theme));
+  return lines;
 }
 
 List<String> _completeLines(
@@ -87,16 +106,23 @@ List<String> _completeLines(
   }
 
   final lines = [
-    status(
-      '$verdict${theme.separator}Score ${_shortPercent(report.score)}%'
-      '${theme.separator}Target ${_shortPercent(report.threshold)}%',
-    ),
+    '$verdict${theme.separator}Score ${_shortPercent(report.score)}%'
+        '${theme.separator}Target ${_shortPercent(report.threshold)}%',
   ];
-  if (report.hasCriticalFailure) lines.add(theme.danger('critical blocker'));
-  return lines;
+  final reflowed = visibleWidth(lines.single) <= layout.contentWidth
+      ? [status(lines.single)]
+      : [
+          status(verdict),
+          status('Score ${_shortPercent(report.score)}%'),
+          status('Target ${_shortPercent(report.threshold)}%'),
+        ];
+  if (report.hasCriticalFailure) {
+    reflowed.add(theme.danger('critical blocker'));
+  }
+  return reflowed;
 }
 
-String _countsLine(
+List<String> _countsLines(
   List<CheckResult> results,
   DoctorTuiLayout layout,
   DoctorTuiTheme theme,
@@ -108,15 +134,17 @@ String _countsLine(
   final passes = counts.$4;
   final skipped = counts.$5;
 
-  if (layout.density == DoctorTuiDensity.standard ||
-      layout.density == DoctorTuiDensity.wide) {
-    return theme.muted(
-      'Counts  fail $failures${theme.separator}warn $warnings'
-      '${theme.separator}manual $manual${theme.separator}pass $passes'
-      '${theme.separator}skip $skipped',
-    );
-  }
-  return theme.muted('Counts ${_compactCounts(results)}');
+  final countsText =
+      layout.density == DoctorTuiDensity.standard ||
+          layout.density == DoctorTuiDensity.wide
+      ? 'Counts  fail $failures${theme.separator}warn $warnings'
+            '${theme.separator}manual $manual${theme.separator}pass $passes'
+            '${theme.separator}skip $skipped'
+      : 'Counts ${_compactCounts(results)}';
+  final lines = visibleWidth(countsText) <= layout.contentWidth
+      ? [countsText]
+      : wrapText(countsText, layout.contentWidth);
+  return [for (final line in lines) theme.muted(line)];
 }
 
 String _compactCounts(List<CheckResult> results) {

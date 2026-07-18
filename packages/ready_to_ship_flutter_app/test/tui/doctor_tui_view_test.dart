@@ -172,6 +172,81 @@ void main() {
     expect(frame.split('\n').every((line) => visibleWidth(line) <= 40), isTrue);
   });
 
+  test('reflows mandatory final readiness through the narrowest widths', () {
+    for (final width in [20, 24, 34]) {
+      final state = _notReadyState.copyWith(width: width, height: 30);
+      final frame = renderDoctorFrame(
+        state,
+        const DoctorTuiTheme(useColor: false),
+      );
+
+      expect(frame, contains('NOT READY'), reason: 'width $width');
+      expect(frame, contains('Score 82%'), reason: 'width $width');
+      expect(frame, contains('Target 90%'), reason: 'width $width');
+      expect(frame, contains('critical blocker'), reason: 'width $width');
+      for (final count in ['F1', 'W1', 'M0', 'P1', 'S0']) {
+        expect(frame, contains(count), reason: 'width $width');
+      }
+      expect(
+        frame.split('\n').every((line) => visibleWidth(line) <= width),
+        isTrue,
+      );
+      final readiness = renderDoctorReadiness(
+        state,
+        DoctorTuiLayout.fromViewport(width, state.height),
+        const DoctorTuiTheme(),
+      );
+      expect(
+        readiness.every((line) => visibleWidth(line) <= width),
+        isTrue,
+        reason: 'readiness width $width',
+      );
+    }
+
+    final styled = renderDoctorFrame(
+      _notReadyState.copyWith(width: 20, height: 30),
+      const DoctorTuiTheme(),
+    );
+    expect(styled, contains('\x1B[38;5;196mNOT READY\x1B[0m'));
+    expect(styled, contains('\x1B[38;5;196mScore 82%\x1B[0m'));
+    expect(styled, contains('\x1B[38;5;196mTarget 90%\x1B[0m'));
+    expect(styled, contains('\x1B[38;5;196mcritical blocker\x1B[0m'));
+  });
+
+  test('keeps running labels when active plugin metadata is long', () {
+    final state = _runningState.copyWith(
+      width: 40,
+      height: 20,
+      progress: DoctorTuiProgress(
+        pluginIds: const [
+          'android-release-signing-plugin',
+          'ios-privacy-manifest-plugin',
+          'web-production-policy-plugin',
+        ],
+        activePluginIds: const {
+          'android-release-signing-plugin',
+          'ios-privacy-manifest-plugin',
+        },
+        completedPluginIds: const {'web-production-policy-plugin'},
+      ),
+    );
+    final frame = renderDoctorFrame(
+      state,
+      const DoctorTuiTheme(useColor: false),
+    );
+
+    expect(frame, contains('CHECKING'));
+    expect(frame, contains('1/3'));
+    expect(frame, contains('checking…'));
+    expect(frame.split('\n').every((line) => visibleWidth(line) <= 40), isTrue);
+    final readiness = renderDoctorReadiness(
+      state,
+      DoctorTuiLayout.fromViewport(state.width, state.height),
+      const DoctorTuiTheme(),
+    );
+    expect(readiness.every((line) => visibleWidth(line) <= 40), isTrue);
+  });
+
   test('renders an ASCII-only no-color frame when glyphs are disabled', () {
     final frame = renderDoctorFrame(
       _notReadyState,
