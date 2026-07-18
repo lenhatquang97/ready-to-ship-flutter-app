@@ -4,21 +4,6 @@
 
 It is a CLI rather than an agent skill: the same repository and lock file produce the same score without requiring an AI agent. An agent skill can call the JSON interface later to explain or remediate findings.
 
-## What problem does it solve?
-
-Release readiness is usually spread across platform configuration, quality gates, and human evidence. The CLI turns those inputs into one repeatable decision:
-
-```mermaid
-flowchart LR
-  ANDROID["Android release config"] --> CLI["Ready-to-Ship doctor"]
-  IOS["iOS release config"] --> CLI
-  QUALITY["Analysis, tests, and builds"] --> CLI
-  EVIDENCE["Store and policy evidence"] --> CLI
-  CLI --> VERDICT["Deterministic readiness verdict"]
-  VERDICT --> LOCAL["Actionable local report"]
-  VERDICT --> CI["Stable CI exit code"]
-```
-
 ## Install and run
 
 The project currently requires Dart 3.11 or newer and targets Flutter 3.44 for its release-check fixtures.
@@ -70,23 +55,6 @@ ready-to-ship-flutter-app doctor --format json
 ready-to-ship-flutter-app doctor --offline
 ```
 
-## How it works
-
-```mermaid
-flowchart LR
-  INPUTS[".ready_to_ship.yaml + ready_to_ship.lock"] --> LOAD["Load compatible plugins"]
-  LOAD --> PLUGINS["Run versioned plugin checks concurrently"]
-  PLUGINS --> RESULTS["Collect and redact results"]
-  RESULTS --> SCORE["Calculate score and verdict"]
-  SCORE --> REPORT["One doctor report"]
-  REPORT --> TUI["Interactive TUI"]
-  REPORT --> TEXT["Plain text"]
-  REPORT --> JSON["Versioned JSON"]
-  REPORT --> EXIT["Exit code 0, 1, or 2"]
-```
-
-Scoring is independent of presentation: interactive terminals, redirected output, and automation receive the same underlying verdict.
-
 Exit codes are stable:
 
 - `0`: ready to ship
@@ -118,19 +86,6 @@ ready-to-ship-flutter-app policy accept <proposal-id>
 The key is read only from the environment and is never written to configuration, lock files, caches, evidence, or logs.
 
 ## Documentation
-
-### Architecture at a glance
-
-```mermaid
-flowchart TB
-  CLI["CLI commands and composition"] --> APP["Application orchestration"]
-  PRESENTATION["TUI, plain text, and JSON presentation"] --> APP
-  APP --> CORE["Framework-free core: events, scoring, session state"]
-  APP --> SDK["Versioned plugin SDK and protocol"]
-  PLUGINS["Official and third-party subprocess plugins"] --> SDK
-```
-
-Dependencies point toward the framework-free core and versioned contracts. Presentation cannot change scoring or verdicts.
 
 - [Configuration and scoring](docs/configuration.md)
 - [Plugin authoring and protocol](docs/plugin-authoring.md)

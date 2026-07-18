@@ -133,6 +133,7 @@ List<String> _countsLines(
   final manual = counts.$3;
   final passes = counts.$4;
   final skipped = counts.$5;
+  final compactCounts = _compactCounts(results);
 
   final countsText =
       layout.density == DoctorTuiDensity.standard ||
@@ -140,10 +141,16 @@ List<String> _countsLines(
       ? 'Counts  fail $failures${theme.separator}warn $warnings'
             '${theme.separator}manual $manual${theme.separator}pass $passes'
             '${theme.separator}skip $skipped'
-      : 'Counts ${_compactCounts(results)}';
-  final lines = visibleWidth(countsText) <= layout.contentWidth
-      ? [countsText]
-      : wrapText(countsText, layout.contentWidth);
+      : 'Counts $compactCounts';
+  final constrainedCounts =
+      layout.density == DoctorTuiDensity.constrained &&
+          visibleWidth(countsText) > layout.contentWidth &&
+          visibleWidth(compactCounts) <= layout.contentWidth
+      ? compactCounts
+      : countsText;
+  final lines = visibleWidth(constrainedCounts) <= layout.contentWidth
+      ? [constrainedCounts]
+      : wrapText(constrainedCounts, layout.contentWidth);
   return [for (final line in lines) theme.muted(line)];
 }
 
