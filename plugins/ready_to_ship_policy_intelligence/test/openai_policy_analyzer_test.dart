@@ -156,6 +156,73 @@ void main() {
       contains('request failed'),
     );
   });
+
+  test(
+    'rejects unsafe snapshots before any request can leave the process',
+    () async {
+      var requestCount = 0;
+      final analyzer = OpenAiPolicyAnalyzer(
+        client: MockClient((request) async {
+          requestCount++;
+          return jsonResponse(validResponse(policyArtifact()));
+        }),
+      );
+      final unsafeSnapshots = <Map<String, Object?>>[
+        {...appSnapshot, 'sourceCode': 'class Secret {}'},
+        {
+          ...appSnapshot,
+          'diagnostics': ['OPENAI_API_KEY=credential', '/private/project/path'],
+        },
+        {...appSnapshot, 'unknownMetadata': 'OPENAI_API_KEY=credential'},
+        {...appSnapshot, 'applicationId': '/private/project/path'},
+        {...appSnapshot, 'applicationId': 'OPENAI_API_KEY=credential'},
+        {
+          ...appSnapshot,
+          'checks': [
+            {
+              'checkId': 'android.target_api',
+              'status': 'pass',
+              'metadata': {
+                'sourceCode': 'class Secret {}',
+                'path': '/private/project/path',
+              },
+            },
+          ],
+        },
+      ];
+
+      for (final snapshot in unsafeSnapshots) {
+        await expectLater(
+          analyzer.analyze(
+            artifact: policyArtifact(),
+            snapshot: snapshot,
+            model: 'gpt-5-mini',
+            apiKey: 'test-key',
+          ),
+          throwsA(
+            isA<PolicyAnalysisException>()
+                .having(
+                  (error) => error.toString(),
+                  'source-free',
+                  isNot(contains('class Secret')),
+                )
+                .having(
+                  (error) => error.toString(),
+                  'path-free',
+                  isNot(contains('/private/project/path')),
+                )
+                .having(
+                  (error) => error.toString(),
+                  'credential-free',
+                  isNot(contains('credential')),
+                ),
+          ),
+        );
+      }
+
+      expect(requestCount, 0);
+    },
+  );
 }
 
 const policyContent = 'Apps must meet the current target API requirement.';

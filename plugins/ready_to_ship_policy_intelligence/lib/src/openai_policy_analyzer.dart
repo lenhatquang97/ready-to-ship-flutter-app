@@ -119,10 +119,22 @@ final class OpenAiPolicyAnalyzer {
       throw const PolicyAnalysisException('OpenAI API key is invalid.');
     }
 
+    late Map<String, Object?> normalizedSnapshot;
+    try {
+      normalizedSnapshot = _normalizePolicySnapshot(snapshot);
+    } on Object {
+      throw const PolicyAnalysisException(
+        'Policy app snapshot failed strict validation.',
+      );
+    }
+
     final requestBody = <String, Object?>{
       'model': model,
       'store': false,
-      'input': buildPolicyPrompt(artifact: artifact, snapshot: snapshot),
+      'input': _buildPolicyPrompt(
+        artifact: artifact,
+        normalizedSnapshot: normalizedSnapshot,
+      ),
       'text': <String, Object?>{
         'format': <String, Object?>{
           'type': 'json_schema',
@@ -177,7 +189,7 @@ final class OpenAiPolicyAnalyzer {
       return PolicyAnalysis.parseStrict(
         jsonDecode(outputText),
         artifact: artifact,
-        snapshot: snapshot,
+        snapshot: normalizedSnapshot,
       );
     } on Object {
       throw const PolicyAnalysisException(
@@ -190,8 +202,16 @@ final class OpenAiPolicyAnalyzer {
 String buildPolicyPrompt({
   required PolicyArtifact artifact,
   required Map<String, Object?> snapshot,
+}) => _buildPolicyPrompt(
+  artifact: artifact,
+  normalizedSnapshot: _normalizePolicySnapshot(snapshot),
+);
+
+String _buildPolicyPrompt({
+  required PolicyArtifact artifact,
+  required Map<String, Object?> normalizedSnapshot,
 }) {
-  final snapshotJson = jsonEncode(_canonicalize(snapshot));
+  final snapshotJson = jsonEncode(_canonicalize(normalizedSnapshot));
   final policyContentJson = jsonEncode(artifact.content);
   return '''
 Analyze the supplied sanitized Android app snapshot only against requirements
@@ -216,6 +236,141 @@ END_SANITIZED_ANDROID_APP_SNAPSHOT_JSON
 }
 
 final _responsesEndpoint = Uri.parse('https://api.openai.com/v1/responses');
+
+const _policySnapshotFields = <String>{
+  'schemaVersion',
+  'checks',
+  ...policySnapshotEvidenceFields,
+};
+const _policySnapshotFieldCheckIds = <String, String>{
+  'appVersion': 'flutter.version',
+  'applicationId': 'android.application_id',
+  'releaseSigningPresent': 'android.signing',
+  'targetApi': 'android.target_api',
+  'acceptedMinimum': 'android.target_api',
+  'cleartextTrafficEnabled': 'android.network_security',
+  'declaredDangerousPermissions': 'android.permission_disclosures',
+  'undisclosedPermissions': 'android.permission_disclosures',
+  'exportedComponentCount': 'android.exported_components',
+};
+const _checkStatuses = <String>{'pass', 'warning', 'fail', 'skipped', 'manual'};
+final _appVersionPattern = RegExp(r'^[A-Za-z0-9.+_-]+$');
+final _applicationIdPattern = RegExp(
+  r'^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+$',
+);
+final _permissionPattern = RegExp(r'^android\.permission\.[A-Z0-9_]+$');
+
+Map<String, Object?> _normalizePolicySnapshot(Map<String, Object?> snapshot) {
+  if (snapshot.keys.any((field) => !_policySnapshotFields.contains(field)) ||
+      snapshot['schemaVersion'] != '1.0.0') {
+    throw const FormatException('Invalid policy app snapshot.');
+  }
+  final checksValue = snapshot['checks'];
+  if (checksValue is! List ||
+      checksValue.length > policySnapshotCheckIds.length) {
+    throw const FormatException('Invalid policy app snapshot.');
+  }
+
+  final checkIds = <String>{};
+  final checks = <Map<String, Object?>>[];
+  for (final value in checksValue) {
+    if (value is! Map ||
+        value.length != 2 ||
+        !value.containsKey('checkId') ||
+        !value.containsKey('status')) {
+      throw const FormatException('Invalid policy app snapshot.');
+    }
+    final checkId = value['checkId'];
+    final status = value['status'];
+    if (checkId is! String ||
+        status is! String ||
+        !policySnapshotCheckIds.contains(checkId) ||
+        !_checkStatuses.contains(status) ||
+        !checkIds.add(checkId)) {
+      throw const FormatException('Invalid policy app snapshot.');
+    }
+    checks.add(<String, Object?>{'checkId': checkId, 'status': status});
+  }
+  checks.sort(
+    (left, right) =>
+        (left['checkId']! as String).compareTo(right['checkId']! as String),
+  );
+
+  final normalized = <String, Object?>{
+    'schemaVersion': '1.0.0',
+    'checks': List<Map<String, Object?>>.unmodifiable(
+      checks.map(Map<String, Object?>.unmodifiable),
+    ),
+  };
+  for (final entry in _policySnapshotFieldCheckIds.entries) {
+    if (!snapshot.containsKey(entry.key)) continue;
+    if (!checkIds.contains(entry.value)) {
+      throw const FormatException('Invalid policy app snapshot.');
+    }
+    normalized[entry.key] = _normalizeSnapshotField(
+      entry.key,
+      snapshot[entry.key],
+    );
+  }
+  return Map<String, Object?>.unmodifiable(normalized);
+}
+
+Object _normalizeSnapshotField(String field, Object? value) => switch (field) {
+  'appVersion' => _safeSnapshotString(
+    value,
+    maximum: 64,
+    pattern: _appVersionPattern,
+  ),
+  'applicationId' => _safeSnapshotString(
+    value,
+    maximum: 255,
+    pattern: _applicationIdPattern,
+  ),
+  'targetApi' || 'acceptedMinimum' => _safeSnapshotInt(value, maximum: 1000),
+  'exportedComponentCount' => _safeSnapshotInt(value, maximum: 100000),
+  'releaseSigningPresent' || 'cleartextTrafficEnabled' =>
+    value is bool
+        ? value
+        : throw const FormatException('Invalid policy app snapshot.'),
+  'declaredDangerousPermissions' ||
+  'undisclosedPermissions' => _safePermissions(value),
+  _ => throw const FormatException('Invalid policy app snapshot.'),
+};
+
+String _safeSnapshotString(
+  Object? value, {
+  required int maximum,
+  required RegExp pattern,
+}) {
+  if (value is! String || value.length > maximum || !pattern.hasMatch(value)) {
+    throw const FormatException('Invalid policy app snapshot.');
+  }
+  return value;
+}
+
+int _safeSnapshotInt(Object? value, {required int maximum}) {
+  if (value is! int || value < 0 || value > maximum) {
+    throw const FormatException('Invalid policy app snapshot.');
+  }
+  return value;
+}
+
+List<String> _safePermissions(Object? value) {
+  if (value is! List || value.length > 64) {
+    throw const FormatException('Invalid policy app snapshot.');
+  }
+  final permissions = <String>[];
+  for (final permission in value) {
+    if (permission is! String ||
+        permission.length > 128 ||
+        !_permissionPattern.hasMatch(permission)) {
+      throw const FormatException('Invalid policy app snapshot.');
+    }
+    permissions.add(permission);
+  }
+  permissions.sort();
+  return List<String>.unmodifiable(permissions);
+}
 
 Map<String, Object?> _decodeResponseEnvelope(String body) {
   try {
