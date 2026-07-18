@@ -63,6 +63,37 @@ Exit codes are stable:
 - `1`: trustworthy report, but not ready
 - `2`: configuration, lock, plugin, or execution error prevented a trustworthy verdict
 
+## How doctor works
+
+`doctor` keeps evidence collection, scoring, and presentation separate. Deterministic plugins run concurrently; when policy intelligence is enabled, it runs afterward with a privacy-safe snapshot and produces advisory proposals rather than changing the score directly.
+
+```mermaid
+flowchart TD
+  START["doctor command"] --> VALIDATE["Validate configuration and lock file"]
+  VALIDATE -->|valid| LOAD["Load locked plugin manifests"]
+  VALIDATE -->|invalid| CONFIG_ERROR["Configuration or lock error"]
+  LOAD --> CHECKS["Run deterministic plugins concurrently"]
+  CHECKS --> POLICY{"Policy intelligence enabled?"}
+  POLICY -->|yes| SNAPSHOT["Build privacy-safe app snapshot"]
+  SNAPSHOT --> ADVISORY["Run advisory policy analysis"]
+  POLICY -->|no| SCORE["Calculate weighted score and critical failures"]
+  ADVISORY --> SCORE
+  CHECKS -. plugin failure .-> DIAGNOSTIC["Record execution diagnostic"]
+  DIAGNOSTIC --> SCORE
+  SCORE --> REPORT["Create doctor report"]
+  REPORT --> OUTPUT{"Select presentation"}
+  OUTPUT --> TUI["Interactive TUI"]
+  OUTPUT --> TEXT["Plain text"]
+  OUTPUT --> JSON["Schema-versioned JSON"]
+  TUI --> EXIT{"Stable exit code"}
+  TEXT --> EXIT
+  JSON --> EXIT
+  EXIT -->|ready| CODE0["0"]
+  EXIT -->|not ready| CODE1["1"]
+  EXIT -->|execution diagnostic| CODE2["2"]
+  CONFIG_ERROR --> CODE2
+```
+
 ## Check packs
 
 `init` enables two bundled plugins:
@@ -84,6 +115,32 @@ ready-to-ship-flutter-app policy accept <proposal-id>
 ```
 
 The key is read only from the environment and is never written to configuration, lock files, caches, evidence, or logs.
+
+## Architecture
+
+The workspace follows Clean Architecture: dependencies point inward toward application and domain policy, while I/O and UI remain replaceable adapters. Scoring and verdicts are finalized before presentation, so the TUI, text, and JSON renderers cannot change the result.
+
+```mermaid
+flowchart LR
+  subgraph HOST["Host application"]
+    CLI["CLI commands and composition"] --> APP["Application orchestration"]
+    PRESENTATION["TUI, text, and JSON adapters"] --> CORE["Core domain and scoring"]
+    INFRA["Process, filesystem, and terminal adapters"] --> APP
+    APP --> CORE
+    APP --> SDK["Versioned plugin SDK"]
+    CORE --> SDK
+  end
+
+  subgraph PROCESSES["Plugin process boundary"]
+    OFFICIAL["Bundled plugins"] --> PLUGIN_API["SDK protocol"]
+    THIRD_PARTY["Third-party plugins"] --> PLUGIN_API
+  end
+
+  APP -->|JSON requests and results| PLUGIN_API
+  PLUGIN_API -. protocol models .-> SDK
+```
+
+See [Architecture and contribution boundaries](docs/architecture.md) for the full dependency rules and testing layers.
 
 ## Documentation
 

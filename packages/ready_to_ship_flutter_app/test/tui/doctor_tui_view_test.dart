@@ -172,6 +172,52 @@ void main() {
     expect(frame.split('\n').every((line) => visibleWidth(line) <= 40), isTrue);
   });
 
+  test('expanded details include structured metadata values', () {
+    const targetApi = CheckResult(
+      checkId: 'android.target_api',
+      status: CheckStatus.fail,
+      summary: 'Target API is unknown; accepted minimum is 35.',
+      remediation: 'Update targetSdk.',
+      metadata: {
+        'targetApi': null,
+        'acceptedMinimum': 35,
+        'releaseSigningPresent': false,
+        'undisclosedPermissions': [
+          'android.permission.CAMERA',
+          'android.permission.RECORD_AUDIO',
+        ],
+        'plugin': 'android',
+      },
+    );
+    final frame = renderDoctorFrame(
+      DoctorTuiState(
+        session: const DoctorSession(
+          results: [targetApi],
+          expandedCheckIds: {'android.target_api'},
+        ),
+        width: 100,
+        height: 16,
+      ),
+      const DoctorTuiTheme(useColor: false),
+    );
+
+    expect(frame, contains('Plugin: android'));
+    expect(frame, contains('Target API: unknown'));
+    expect(frame, contains('Accepted minimum: 35'));
+    expect(frame, contains('Release signing present: false'));
+    expect(
+      frame,
+      contains(
+        'Undisclosed permissions: android.permission.CAMERA, '
+        'android.permission.RECORD_AUDIO',
+      ),
+    );
+    expect(
+      frame.split('\n').every((line) => visibleWidth(line) <= 100),
+      isTrue,
+    );
+  });
+
   test('reflows mandatory final readiness through the narrowest widths', () {
     for (final width in [20, 24, 34]) {
       final state = _notReadyState.copyWith(width: width, height: 30);
@@ -318,6 +364,27 @@ void main() {
       const DoctorTuiTheme(),
     );
     expect(readiness.every((line) => visibleWidth(line) <= 40), isTrue);
+  });
+
+  test('shows completed plugin names while another plugin is active', () {
+    final state = _runningState.copyWith(
+      width: 80,
+      height: 24,
+      progress: DoctorTuiProgress(
+        pluginIds: const ['flutter_core', 'android_release'],
+        activePluginIds: const {'flutter_core'},
+        completedPluginIds: const {'android_release'},
+      ),
+    );
+
+    final frame = renderDoctorFrame(
+      state,
+      const DoctorTuiTheme(useColor: false),
+    );
+
+    expect(frame, contains('CHECKING  1/2 plugins'));
+    expect(frame, contains('Active: flutter_core'));
+    expect(frame, contains('Done: android_release'));
   });
 
   test('renders an ASCII-only no-color frame when glyphs are disabled', () {

@@ -102,6 +102,10 @@ List<String> _runningLines(
   final active = progress.activePluginIds.map(sanitizeTerminalText).toList()
     ..sort();
   final activeLabel = active.isEmpty ? 'none' : active.join(', ');
+  final completed =
+      progress.completedPluginIds.map(sanitizeTerminalText).toList()..sort();
+  final failed = progress.failedPluginIds.map(sanitizeTerminalText).toList()
+    ..sort();
   final fraction = '${progress.finished}/${progress.total} plugins';
   final checking = 'checking${theme.ellipsis}';
   final width = layout.contentWidth;
@@ -126,8 +130,38 @@ List<String> _runningLines(
     );
     lines.add(theme.accent(checking));
   }
+  lines.addAll(
+    _pluginStatusLines(
+      label: 'Done',
+      ids: completed,
+      width: width,
+      theme: theme,
+    ),
+  );
+  lines.addAll(
+    _pluginStatusLines(
+      label: 'Failed',
+      ids: failed,
+      width: width,
+      theme: theme,
+    ),
+  );
   lines.addAll(_countsLines(state.session.results, layout, theme));
   return lines;
+}
+
+List<String> _pluginStatusLines({
+  required String label,
+  required List<String> ids,
+  required int width,
+  required DoctorTuiTheme theme,
+}) {
+  if (ids.isEmpty) return const [];
+  return [
+    theme.muted(
+      clipVisible('$label: ${ids.join(', ')}', width, ellipsis: theme.ellipsis),
+    ),
+  ];
 }
 
 List<String> _completeLines(

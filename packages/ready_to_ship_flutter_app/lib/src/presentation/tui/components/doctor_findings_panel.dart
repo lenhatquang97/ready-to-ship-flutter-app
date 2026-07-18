@@ -126,6 +126,14 @@ List<String> _detailLines(
   for (final evidence in finding.evidence) {
     lines.addAll(_labeledDetail('Evidence', evidence, width, theme));
   }
+  for (final entry in finding.metadata.entries) {
+    if (_handledMetadataKeys.contains(entry.key)) continue;
+    final value = _metadataValue(entry.value);
+    if (value == null) continue;
+    lines.addAll(
+      _labeledDetail(_metadataLabel(entry.key), value, width, theme),
+    );
+  }
   final impact = _metadataString(finding, 'impact');
   if (impact != null) {
     lines.addAll(_labeledDetail('Impact', impact, width, theme));
@@ -169,4 +177,62 @@ String? _metadataString(CheckResult finding, String key) {
   if (value is! String) return null;
   final sanitized = sanitizeTerminalText(value).trim();
   return sanitized.isNotEmpty ? sanitized : null;
+}
+
+const _handledMetadataKeys = {'plugin', 'pluginId', 'impact'};
+
+String _metadataLabel(String key) {
+  final words = sanitizeTerminalText(key)
+      .replaceAllMapped(
+        RegExp(r'([a-z0-9])([A-Z])'),
+        (match) => '${match.group(1)} ${match.group(2)}',
+      )
+      .replaceAll(RegExp(r'[_\-.]+'), ' ')
+      .trim()
+      .split(RegExp(r'\s+'))
+      .where((word) => word.isNotEmpty)
+      .indexed
+      .map((entry) => _metadataLabelWord(entry.$2, first: entry.$1 == 0))
+      .toList(growable: false);
+  return words.isEmpty ? 'Metadata' : words.join(' ');
+}
+
+String _metadataLabelWord(String word, {required bool first}) {
+  final normalized = word.toLowerCase();
+  if (normalized == 'api') return 'API';
+  if (normalized == 'id') return 'ID';
+  if (normalized == 'sdk') return 'SDK';
+  return first
+      ? '${normalized.substring(0, 1).toUpperCase()}${normalized.substring(1)}'
+      : normalized;
+}
+
+String? _metadataValue(Object? value) {
+  if (value == null) return 'unknown';
+  if (value is String) {
+    final sanitized = sanitizeTerminalText(value).trim();
+    return sanitized.isEmpty ? null : sanitized;
+  }
+  if (value is num || value is bool) return value.toString();
+  if (value is Iterable<Object?>) {
+    final values = value
+        .map(_metadataValue)
+        .whereType<String>()
+        .where((item) => item.isNotEmpty)
+        .toList(growable: false);
+    return values.isEmpty ? null : values.join(', ');
+  }
+  if (value is Map<Object?, Object?>) {
+    final values = value.entries
+        .map((entry) {
+          final key = _metadataValue(entry.key);
+          final item = _metadataValue(entry.value);
+          return key == null || item == null ? null : '$key=$item';
+        })
+        .whereType<String>()
+        .toList(growable: false);
+    return values.isEmpty ? null : values.join(', ');
+  }
+  final sanitized = sanitizeTerminalText(value.toString()).trim();
+  return sanitized.isEmpty ? null : sanitized;
 }

@@ -3,6 +3,7 @@
 ╰──────────────────────────────────╯
 CHECKING  1/3 plugins
 Active: playbook · checking…
+Done: flutter_core
 Counts  fail 0 · warn 1 · manual 0 · pass 0 · skip 0
 FINDINGS 1/1 · all
 ❯ ▲ android.permissions
@@ -12,7 +13,6 @@ FINDINGS 1/1 · all
     Impact: Review delay.
     Fix: Document camera usage.
     Duration: 12 ms
-
 
 
 
