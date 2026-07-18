@@ -88,6 +88,53 @@ android { compileSdkVersion 35
 
     expect(_result(results, 'android.target_api').status, CheckStatus.fail);
   });
+
+  test('exposes privacy-safe structured metadata', () async {
+    final project = Directory.systemTemp.createTempSync('android-metadata-');
+    addTearDown(() => project.deleteSync(recursive: true));
+    Directory(
+      '${project.path}/android/app/src/main',
+    ).createSync(recursive: true);
+    File('${project.path}/android/app/build.gradle').writeAsStringSync('''
+android { compileSdkVersion 35
+  defaultConfig { applicationId "dev.ready.production"; targetSdkVersion 35 }
+  signingConfigs { release { storeFile file("upload.jks") } }
+  buildTypes { release { signingConfig signingConfigs.release } }
+}
+''');
+    File(
+      '${project.path}/android/app/src/main/AndroidManifest.xml',
+    ).writeAsStringSync('<manifest><application /></manifest>');
+
+    final results = await AndroidReleasePlugin().check(
+      CheckRequest(
+        protocolVersion: protocolVersion,
+        projectRoot: project.path,
+        platforms: const {'android'},
+        offline: false,
+      ),
+    );
+
+    final byId = {for (final result in results) result.checkId: result};
+    expect(byId['android.application_id']!.metadata, {
+      'applicationId': 'dev.ready.production',
+    });
+    expect(byId['android.target_api']!.metadata, {
+      'targetApi': 35,
+      'acceptedMinimum': 35,
+    });
+    expect(byId['android.signing']!.metadata, {'releaseSigningPresent': true});
+    expect(byId['android.permission_disclosures']!.metadata, {
+      'declaredDangerousPermissions': <String>[],
+      'undisclosedPermissions': <String>[],
+    });
+    expect(byId['android.network_security']!.metadata, {
+      'cleartextTrafficEnabled': false,
+    });
+    expect(byId['android.exported_components']!.metadata, {
+      'exportedComponentCount': 0,
+    });
+  });
 }
 
 CheckResult _result(List<CheckResult> results, String id) =>

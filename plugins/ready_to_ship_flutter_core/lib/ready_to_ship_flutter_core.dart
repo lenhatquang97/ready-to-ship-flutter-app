@@ -118,6 +118,7 @@ final class FlutterCorePlugin implements ReadyToShipPlugin {
             : 'App version is $version.',
         remediation:
             'Set a production semantic version and build number, for example 1.0.0+1.',
+        metadata: {'appVersion': version},
       ),
     ];
     if (runCommands && isFlutter) {

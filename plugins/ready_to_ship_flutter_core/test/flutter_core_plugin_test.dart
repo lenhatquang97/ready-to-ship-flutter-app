@@ -73,6 +73,35 @@ dependencies:
       'android/release.jks',
     ]);
   });
+
+  test('exposes app version as structured metadata', () async {
+    final project = Directory.systemTemp.createTempSync('flutter-version-');
+    addTearDown(() => project.deleteSync(recursive: true));
+    File('${project.path}/pubspec.yaml').writeAsStringSync('''
+name: example
+version: 1.0.0+1
+dependencies:
+  flutter:
+    sdk: flutter
+''');
+    final plugin = FlutterCorePlugin(
+      commandRunner: (executable, arguments, workingDirectory) async => 0,
+      trackedFiles: (_) async => const [],
+    );
+
+    final results = await plugin.check(
+      CheckRequest(
+        protocolVersion: protocolVersion,
+        projectRoot: project.path,
+        platforms: const {'android'},
+        offline: true,
+        configuration: const {'runCommands': false, 'runBuilds': false},
+      ),
+    );
+
+    final byId = {for (final result in results) result.checkId: result};
+    expect(byId['flutter.version']!.metadata, {'appVersion': '1.0.0+1'});
+  });
 }
 
 CheckResult _result(List<CheckResult> results, String id) =>

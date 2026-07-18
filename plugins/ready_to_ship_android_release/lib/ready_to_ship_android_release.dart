@@ -92,15 +92,19 @@ final class AndroidReleasePlugin implements ReadyToShipPlugin {
     final permissions = RegExp(
       r'''uses-permission[^>]+android:name=["']([^"']+)''',
     ).allMatches(manifest).map((match) => match.group(1)!).toList();
-    final dangerous = permissions
-        .where(_dangerousPermissions.contains)
-        .toList();
+    final dangerous = permissions.where(_dangerousPermissions.contains).toList()
+      ..sort();
     final disclosures =
         ((request.configuration['permissionDisclosures'] as List?) ?? const [])
             .cast<String>();
-    final undisclosed = dangerous
-        .where((permission) => !disclosures.contains(permission))
-        .toList();
+    final undisclosed =
+        dangerous
+            .where((permission) => !disclosures.contains(permission))
+            .toList()
+          ..sort();
+    final cleartextTrafficEnabled = manifest.contains(
+      'usesCleartextTraffic="true"',
+    );
     final exported = RegExp(
       r'''<(?:activity|service|receiver|provider)[^>]+android:exported=["']true["']''',
     ).allMatches(manifest).length;
@@ -115,6 +119,7 @@ final class AndroidReleasePlugin implements ReadyToShipPlugin {
             : 'Application ID: $applicationId',
         remediation:
             'Use the permanent production application ID; it cannot be changed after publishing.',
+        metadata: {'applicationId': applicationId},
       ),
       CheckResult(
         checkId: 'android.signing',
@@ -126,6 +131,7 @@ final class AndroidReleasePlugin implements ReadyToShipPlugin {
             : 'No release signing configuration found.',
         remediation:
             'Configure a protected upload key for the release build without committing credentials.',
+        metadata: {'releaseSigningPresent': hasReleaseSigning},
       ),
       CheckResult(
         checkId: 'android.target_api',
@@ -136,17 +142,17 @@ final class AndroidReleasePlugin implements ReadyToShipPlugin {
             'Target API is ${targetApi ?? 'unknown'}; accepted minimum is $minimum.',
         remediation:
             'Update targetSdk and verify behavior changes before release.',
+        metadata: {'targetApi': targetApi, 'acceptedMinimum': minimum},
       ),
       CheckResult(
         checkId: 'android.network_security',
-        status: manifest.contains('usesCleartextTraffic="true"')
-            ? CheckStatus.fail
-            : CheckStatus.pass,
-        summary: manifest.contains('usesCleartextTraffic="true"')
+        status: cleartextTrafficEnabled ? CheckStatus.fail : CheckStatus.pass,
+        summary: cleartextTrafficEnabled
             ? 'Cleartext traffic is globally enabled.'
             : 'No global cleartext opt-in found.',
         remediation:
             'Disable global cleartext traffic or scope exceptions in a network security config.',
+        metadata: {'cleartextTrafficEnabled': cleartextTrafficEnabled},
       ),
       CheckResult(
         checkId: 'android.permission_disclosures',
@@ -157,6 +163,10 @@ final class AndroidReleasePlugin implements ReadyToShipPlugin {
         evidence: undisclosed,
         remediation:
             'List disclosed permissions in this plugin configuration after updating the privacy policy and store form.',
+        metadata: {
+          'declaredDangerousPermissions': dangerous,
+          'undisclosedPermissions': undisclosed,
+        },
       ),
       CheckResult(
         checkId: 'android.exported_components',
@@ -166,6 +176,7 @@ final class AndroidReleasePlugin implements ReadyToShipPlugin {
             : '$exported exported component(s) require review.',
         remediation:
             'Confirm every exported component requires external access and enforces appropriate permissions.',
+        metadata: {'exportedComponentCount': exported},
       ),
     ];
   }
