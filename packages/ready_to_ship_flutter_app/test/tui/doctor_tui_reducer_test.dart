@@ -54,7 +54,7 @@ void main() {
   });
 
   test('declining cancellation returns to the active doctor run', () {
-    var state = const DoctorTuiState(
+    var state = DoctorTuiState(
       session: DoctorSession(results: results, running: true),
       phase: DoctorTuiPhase.running,
     );

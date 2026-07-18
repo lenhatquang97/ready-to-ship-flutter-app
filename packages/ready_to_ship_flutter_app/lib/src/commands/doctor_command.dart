@@ -125,7 +125,7 @@ final class DoctorCommand {
           secretValues: secretValues,
         ),
         DoctorRunRequest(projectRoot: root, offline: offline),
-        const DoctorTuiState(
+        DoctorTuiState(
           session: DoctorSession(running: true),
           phase: DoctorTuiPhase.running,
         ),

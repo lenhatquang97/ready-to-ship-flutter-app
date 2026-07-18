@@ -18,8 +18,74 @@ void main() {
     results: [finding],
   );
 
+  test(
+    'progress snapshots constructor collections and exposes read-only views',
+    () {
+      final pluginIds = ['flutter_core'];
+      final activePluginIds = {'flutter_core'};
+      final completedPluginIds = {'android_release'};
+      final failedPluginIds = {'ios_release'};
+      final progress = DoctorTuiProgress(
+        pluginIds: pluginIds,
+        activePluginIds: activePluginIds,
+        completedPluginIds: completedPluginIds,
+        failedPluginIds: failedPluginIds,
+      );
+
+      pluginIds.add('web_release');
+      activePluginIds.add('web_release');
+      completedPluginIds.add('web_release');
+      failedPluginIds.add('web_release');
+
+      expect(progress.pluginIds, ['flutter_core']);
+      expect(progress.activePluginIds, {'flutter_core'});
+      expect(progress.completedPluginIds, {'android_release'});
+      expect(progress.failedPluginIds, {'ios_release'});
+      expect(
+        () => progress.pluginIds.add('web_release'),
+        throwsUnsupportedError,
+      );
+      expect(
+        () => progress.activePluginIds.add('web_release'),
+        throwsUnsupportedError,
+      );
+      expect(
+        () => progress.completedPluginIds.add('web_release'),
+        throwsUnsupportedError,
+      );
+      expect(
+        () => progress.failedPluginIds.add('web_release'),
+        throwsUnsupportedError,
+      );
+    },
+  );
+
+  test('state snapshots diagnostics in construction and copy transitions', () {
+    final diagnostics = ['first diagnostic'];
+    final state = DoctorTuiState(
+      session: const DoctorSession(),
+      executionDiagnostics: diagnostics,
+    );
+    final copiedDiagnostics = ['copied diagnostic'];
+    final copied = state.copyWith(executionDiagnostics: copiedDiagnostics);
+
+    diagnostics.add('external mutation');
+    copiedDiagnostics.add('external mutation');
+
+    expect(state.executionDiagnostics, ['first diagnostic']);
+    expect(copied.executionDiagnostics, ['copied diagnostic']);
+    expect(
+      () => state.executionDiagnostics.add('external mutation'),
+      throwsUnsupportedError,
+    );
+    expect(
+      () => copied.executionDiagnostics.add('external mutation'),
+      throwsUnsupportedError,
+    );
+  });
+
   test('tracks plugin progress without inventing a running report', () {
-    var state = const DoctorTuiState(session: DoctorSession());
+    var state = DoctorTuiState(session: const DoctorSession());
     state = applyDoctorRunEvent(
       state,
       const DoctorRunStarted(['flutter_core', 'android_release']),
@@ -38,7 +104,7 @@ void main() {
   });
 
   test('keeps plugin diagnostics separate from findings', () {
-    var state = const DoctorTuiState(session: DoctorSession());
+    var state = DoctorTuiState(session: const DoctorSession());
     state = applyDoctorRunEvent(state, const DoctorRunStarted(['ios_release']));
     state = applyDoctorRunEvent(
       state,
@@ -52,7 +118,7 @@ void main() {
 
   test('cancellation and stream errors have no trustworthy report', () {
     final cancelled = applyDoctorRunEvent(
-      const DoctorTuiState(session: DoctorSession(running: true)),
+      DoctorTuiState(session: const DoctorSession(running: true)),
       const DoctorRunCancelled(),
     );
     expect(cancelled.phase, DoctorTuiPhase.cancelled);
@@ -65,7 +131,7 @@ void main() {
 
   test('only completion installs the authoritative report', () {
     final state = applyDoctorRunEvent(
-      const DoctorTuiState(session: DoctorSession(running: true)),
+      DoctorTuiState(session: const DoctorSession(running: true)),
       const DoctorRunCompleted(report),
     );
 

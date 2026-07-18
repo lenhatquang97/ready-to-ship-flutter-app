@@ -1,10 +1,13 @@
 final class DoctorTuiProgress {
-  const DoctorTuiProgress({
-    this.pluginIds = const [],
-    this.activePluginIds = const {},
-    this.completedPluginIds = const {},
-    this.failedPluginIds = const {},
-  });
+  DoctorTuiProgress({
+    List<String> pluginIds = const [],
+    Set<String> activePluginIds = const {},
+    Set<String> completedPluginIds = const {},
+    Set<String> failedPluginIds = const {},
+  }) : pluginIds = List.unmodifiable(pluginIds),
+       activePluginIds = Set.unmodifiable(activePluginIds),
+       completedPluginIds = Set.unmodifiable(completedPluginIds),
+       failedPluginIds = Set.unmodifiable(failedPluginIds);
 
   final List<String> pluginIds;
   final Set<String> activePluginIds;

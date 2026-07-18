@@ -14,7 +14,7 @@ void main() {
 
   DoctorTuiTeaModel model({Future<void> Function()? rerun}) =>
       DoctorTuiTeaModel(
-        state: const DoctorTuiState(session: DoctorSession(results: [finding])),
+        state: DoctorTuiState(session: const DoctorSession(results: [finding])),
         theme: const DoctorTuiTheme(useColor: false),
         onRerun: rerun ?? () async {},
         onCancel: () async {},

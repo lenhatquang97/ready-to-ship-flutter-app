@@ -6,11 +6,11 @@ import 'doctor_tui_progress.dart';
 enum DoctorTuiPhase { idle, running, complete, cancelled, error }
 
 final class DoctorTuiState {
-  const DoctorTuiState({
+  DoctorTuiState({
     required this.session,
     this.report,
-    this.progress = const DoctorTuiProgress(),
-    this.executionDiagnostics = const [],
+    DoctorTuiProgress? progress,
+    List<String> executionDiagnostics = const [],
     this.width = 80,
     this.height = 24,
     this.phase = DoctorTuiPhase.complete,
@@ -23,7 +23,8 @@ final class DoctorTuiState {
     this.rerunRequested = false,
     this.quitRequested = false,
     this.cancelRequested = false,
-  });
+  }) : progress = progress ?? DoctorTuiProgress(),
+       executionDiagnostics = List.unmodifiable(executionDiagnostics);
 
   final DoctorSession session;
   final DoctorReport? report;
@@ -66,9 +67,7 @@ final class DoctorTuiState {
   }) => DoctorTuiState(
     session: session ?? this.session,
     report: clearReport ? null : report ?? this.report,
-    progress: clearProgress
-        ? const DoctorTuiProgress()
-        : progress ?? this.progress,
+    progress: clearProgress ? DoctorTuiProgress() : progress ?? this.progress,
     executionDiagnostics: clearExecutionDiagnostics
         ? const []
         : executionDiagnostics ?? this.executionDiagnostics,

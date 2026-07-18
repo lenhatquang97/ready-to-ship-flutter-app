@@ -12,7 +12,7 @@ Future<void> main() async {
         useColor: false,
       ).run(
         _ImmediateRun(),
-        const DoctorTuiState(
+        DoctorTuiState(
           session: DoctorSession(running: true),
           phase: DoctorTuiPhase.running,
         ),
