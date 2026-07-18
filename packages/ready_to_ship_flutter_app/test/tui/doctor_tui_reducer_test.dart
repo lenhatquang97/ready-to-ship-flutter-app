@@ -25,6 +25,14 @@ void main() {
     expect(state.session.expandedCheckIds, {'ios.privacy'});
   });
 
+  test('right expands and left collapses', () {
+    var state = DoctorTuiState(session: const DoctorSession(results: results));
+    state = reduceDoctorTui(state, mapDoctorKey('right', state));
+    expect(state.session.expandedCheckIds, {'android.signing'});
+    state = reduceDoctorTui(state, mapDoctorKey('left', state));
+    expect(state.session.expandedCheckIds, isEmpty);
+  });
+
   test('filter cycles and search accepts typed text', () {
     var state = DoctorTuiState(session: const DoctorSession(results: results));
     state = reduceDoctorTui(state, mapDoctorKey('f', state));

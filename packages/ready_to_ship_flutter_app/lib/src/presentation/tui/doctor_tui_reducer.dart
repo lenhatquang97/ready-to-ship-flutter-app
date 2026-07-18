@@ -19,6 +19,11 @@ final class ToggleTuiAction extends DoctorTuiAction {
   const ToggleTuiAction();
 }
 
+final class SetExpansionTuiAction extends DoctorTuiAction {
+  const SetExpansionTuiAction(this.expanded);
+  final bool expanded;
+}
+
 final class CycleFilterTuiAction extends DoctorTuiAction {
   const CycleFilterTuiAction();
 }
@@ -82,6 +87,9 @@ DoctorTuiState reduceDoctorTui(DoctorTuiState state, DoctorTuiAction action) =>
       ),
       ToggleTuiAction() => state.copyWith(
         session: state.session.reduce(const ToggleSelectedIntent()),
+      ),
+      SetExpansionTuiAction(:final expanded) => state.copyWith(
+        session: state.session.reduce(SetSelectedExpansionIntent(expanded)),
       ),
       CycleFilterTuiAction() => state.copyWith(
         session: state.session.reduce(

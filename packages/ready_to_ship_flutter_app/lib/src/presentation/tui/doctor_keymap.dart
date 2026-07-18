@@ -23,6 +23,8 @@ DoctorTuiAction mapDoctorKey(String key, DoctorTuiState state) {
   return switch (key) {
     'up' || 'k' => const MoveTuiAction(-1),
     'down' || 'j' => const MoveTuiAction(1),
+    'right' => const SetExpansionTuiAction(true),
+    'left' => const SetExpansionTuiAction(false),
     'enter' || 'space' => const ToggleTuiAction(),
     'f' => const CycleFilterTuiAction(),
     '/' => const BeginSearchTuiAction(),

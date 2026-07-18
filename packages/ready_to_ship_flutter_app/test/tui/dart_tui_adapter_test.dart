@@ -54,6 +54,40 @@ void main() {
     expect(completed.state.session.running, isFalse);
   });
 
+  test('adapter exposes progressive plugin state', () {
+    final started =
+        model()
+                .update(
+                  const DoctorRunEventMsg(
+                    DoctorRunStarted(['flutter_core', 'android_release']),
+                  ),
+                )
+                .$1
+            as DoctorTuiTeaModel;
+    final completed =
+        started
+                .update(
+                  const DoctorRunEventMsg(
+                    PluginRunCompleted('flutter_core', [finding]),
+                  ),
+                )
+                .$1
+            as DoctorTuiTeaModel;
+
+    expect(completed.state.progress.finished, 1);
+    expect(completed.state.report, isNull);
+  });
+
+  test('adapter exposes run errors without discarding diagnostics', () {
+    final errored =
+        model().update(const DoctorRunErrorMsg('plugin process crashed')).$1
+            as DoctorTuiTeaModel;
+
+    expect(errored.state.phase, DoctorTuiPhase.error);
+    expect(errored.state.report, isNull);
+    expect(errored.state.executionDiagnostics, ['plugin process crashed']);
+  });
+
   test('rerun invokes application callback and ctrl-c exits 130', () async {
     var reruns = 0;
     final rerunUpdate = model(
