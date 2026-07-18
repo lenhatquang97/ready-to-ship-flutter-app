@@ -1,12 +1,16 @@
 import 'package:ready_to_ship_core/ready_to_ship_core.dart';
 import 'package:ready_to_ship_plugin_sdk/ready_to_ship_plugin_sdk.dart';
 
-enum DoctorTuiPhase { idle, running, complete, error }
+import 'doctor_tui_progress.dart';
+
+enum DoctorTuiPhase { idle, running, complete, cancelled, error }
 
 final class DoctorTuiState {
   const DoctorTuiState({
     required this.session,
     this.report,
+    this.progress = const DoctorTuiProgress(),
+    this.executionDiagnostics = const [],
     this.width = 80,
     this.height = 24,
     this.phase = DoctorTuiPhase.complete,
@@ -23,6 +27,8 @@ final class DoctorTuiState {
 
   final DoctorSession session;
   final DoctorReport? report;
+  final DoctorTuiProgress progress;
+  final List<String> executionDiagnostics;
   final int width;
   final int height;
   final DoctorTuiPhase phase;
@@ -40,6 +46,10 @@ final class DoctorTuiState {
     DoctorSession? session,
     DoctorReport? report,
     bool clearReport = false,
+    DoctorTuiProgress? progress,
+    bool clearProgress = false,
+    List<String>? executionDiagnostics,
+    bool clearExecutionDiagnostics = false,
     int? width,
     int? height,
     DoctorTuiPhase? phase,
@@ -56,6 +66,12 @@ final class DoctorTuiState {
   }) => DoctorTuiState(
     session: session ?? this.session,
     report: clearReport ? null : report ?? this.report,
+    progress: clearProgress
+        ? const DoctorTuiProgress()
+        : progress ?? this.progress,
+    executionDiagnostics: clearExecutionDiagnostics
+        ? const []
+        : executionDiagnostics ?? this.executionDiagnostics,
     width: width ?? this.width,
     height: height ?? this.height,
     phase: phase ?? this.phase,

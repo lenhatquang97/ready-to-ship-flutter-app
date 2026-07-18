@@ -6,6 +6,7 @@ import 'package:ready_to_ship_core/ready_to_ship_core.dart';
 import 'package:ready_to_ship_plugin_sdk/ready_to_ship_plugin_sdk.dart';
 
 import '../../infrastructure/terminal_runtime.dart';
+import 'doctor_tui_events.dart';
 import 'doctor_keymap.dart';
 import 'doctor_tui_reducer.dart';
 import 'doctor_tui_state.dart';
@@ -53,21 +54,10 @@ final class DoctorTuiTeaModel extends OutcomeModel<int> {
       );
     }
     if (msg case DoctorRunEventMsg(:final event)) {
-      return (_next(_applyEvent(state, event)), null);
+      return (_next(applyDoctorRunEvent(state, event)), null);
     }
     if (msg case DoctorRunErrorMsg(:final message)) {
-      return (
-        _next(
-          state.copyWith(
-            phase: DoctorTuiPhase.error,
-            session: state.session.reduce(
-              ReplaceResultsIntent(state.session.results),
-            ),
-            notice: 'Doctor execution failed: $message',
-          ),
-        ),
-        null,
-      );
+      return (_next(applyDoctorRunError(state, message)), null);
     }
     if (msg is! KeyMsg) return (this, null);
 
@@ -165,44 +155,6 @@ final class DartTuiDoctorApp {
     });
   }
 }
-
-DoctorTuiState _applyEvent(DoctorTuiState state, DoctorRunEvent event) =>
-    switch (event) {
-      DoctorRunStarted() => state.copyWith(
-        phase: DoctorTuiPhase.running,
-        clearReport: true,
-        clearNotice: true,
-        session: state.session.reduce(const BeginRerunIntent()),
-      ),
-      PluginRunStarted(:final pluginId) => state.copyWith(
-        notice: 'Checking $pluginId…',
-      ),
-      PluginRunCompleted(:final pluginId, :final results) => state.copyWith(
-        notice: 'Completed $pluginId.',
-        session: state.session.reduce(
-          ReplaceResultsIntent([
-            ...state.session.results,
-            ...results,
-          ], running: true),
-        ),
-      ),
-      PluginRunFailed(:final pluginId, :final diagnostic) => state.copyWith(
-        notice: '$pluginId failed: $diagnostic',
-      ),
-      DoctorRunCompleted(:final report) => state.copyWith(
-        phase: DoctorTuiPhase.complete,
-        report: report,
-        notice: report.ready ? 'Ready to ship.' : 'Review the findings below.',
-        session: state.session.reduce(ReplaceResultsIntent(report.results)),
-      ),
-      DoctorRunCancelled() => state.copyWith(
-        phase: DoctorTuiPhase.complete,
-        notice: 'Doctor run cancelled.',
-        session: state.session.reduce(
-          ReplaceResultsIntent(state.session.results),
-        ),
-      ),
-    };
 
 Cmd _effect(Future<void> Function() effect) => () async {
   await effect();

@@ -13,6 +13,8 @@ export 'src/process_plugin_client.dart';
 export 'src/presentation/presentation_mode.dart';
 export 'src/presentation/presenter.dart';
 export 'src/presentation/tui/doctor_keymap.dart';
+export 'src/presentation/tui/doctor_tui_events.dart';
+export 'src/presentation/tui/doctor_tui_progress.dart';
 export 'src/presentation/tui/doctor_tui_reducer.dart';
 export 'src/presentation/tui/doctor_tui_state.dart';
 export 'src/presentation/tui/doctor_tui_theme.dart';
