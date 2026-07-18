@@ -1,5 +1,8 @@
 library;
 
+export 'src/policy_models.dart';
+export 'src/openai_policy_analyzer.dart';
+
 import 'dart:convert';
 import 'dart:io';
 
