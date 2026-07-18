@@ -35,7 +35,7 @@ final class PluginConfig {
 final class ProjectConfig {
   ProjectConfig({
     this.threshold = 90,
-    this.platforms = const {'android', 'ios'},
+    this.platforms = const {'android'},
     this.networkAllowed = false,
     this.weightOverrides = const {},
     this.plugins = const [],
@@ -45,8 +45,8 @@ final class ProjectConfig {
     if (threshold < 0 || threshold > 100) {
       throw const FormatException('threshold must be between 0 and 100');
     }
-    if (!platforms.every(const {'android', 'ios'}.contains)) {
-      throw const FormatException('platforms may contain only android and ios');
+    if (!platforms.every(const {'android'}.contains)) {
+      throw const FormatException('platforms may contain only android');
     }
   }
 
@@ -61,7 +61,7 @@ final class ProjectConfig {
 
   factory ProjectConfig.fromMap(Map<String, Object?> map) => ProjectConfig(
     threshold: (map['threshold'] as num?)?.toDouble() ?? 90,
-    platforms: ((map['platforms'] as List?) ?? const ['android', 'ios'])
+    platforms: ((map['platforms'] as List?) ?? const ['android'])
         .cast<String>()
         .toSet(),
     networkAllowed: map['networkAllowed'] as bool? ?? false,

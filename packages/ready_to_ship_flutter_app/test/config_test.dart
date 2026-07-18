@@ -4,13 +4,19 @@ import 'package:test/test.dart';
 void main() {
   test('uses production-ready defaults for a minimal config', () {
     final config = ProjectConfig.fromYaml('''
-platforms: [android, ios]
 plugins: []
 ''');
 
     expect(config.threshold, 90);
-    expect(config.platforms, {'android', 'ios'});
+    expect(config.platforms, {'android'});
     expect(config.networkAllowed, isFalse);
+  });
+
+  test('rejects unsupported platforms', () {
+    expect(
+      () => ProjectConfig.fromYaml('platforms: [web]\nplugins: []'),
+      throwsA(isA<FormatException>()),
+    );
   });
 
   test('parses weight overrides and plugin configuration', () {

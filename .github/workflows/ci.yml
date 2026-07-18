@@ -26,8 +26,6 @@ jobs:
           packages/ready_to_ship_flutter_app/test
           plugins/ready_to_ship_flutter_core/test
           plugins/ready_to_ship_android_release/test
-          plugins/ready_to_ship_ios_release/test
-          plugins/ready_to_ship_manual_release/test
           plugins/ready_to_ship_policy_intelligence/test
           plugins/ready_to_ship_playbook/test
       - run: dart compile exe packages/ready_to_ship_flutter_app/bin/ready_to_ship_flutter_app.dart -o ready-to-ship-flutter-app

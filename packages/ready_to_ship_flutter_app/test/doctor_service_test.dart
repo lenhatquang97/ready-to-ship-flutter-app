@@ -14,7 +14,7 @@ void main() {
     name: 'Remote',
     version: '1.0.0',
     protocolVersion: protocolVersion,
-    supportedPlatforms: {'android', 'ios'},
+    supportedPlatforms: {'android'},
     requiresNetwork: true,
     checks: [definition],
   );

@@ -15,7 +15,7 @@ void main() {
       summary: 'Debug signing',
     ),
     CheckResult(
-      checkId: 'ios.warning',
+      checkId: 'android.permissions',
       status: CheckStatus.warning,
       summary: 'Review privacy',
     ),
@@ -43,7 +43,7 @@ void main() {
         .reduce(const SetFilterIntent(FindingFilter.warnings))
         .reduce(const SetQueryIntent('PRIVACY'));
 
-    expect(session.visibleFindings.single.checkId, 'ios.warning');
+    expect(session.visibleFindings.single.checkId, 'android.permissions');
   });
 
   test('groups severity while preserving arrival order within a group', () {
@@ -105,7 +105,7 @@ void main() {
           ], running: true),
         );
 
-    expect(session.selectedFinding?.checkId, 'ios.warning');
+    expect(session.selectedFinding?.checkId, 'android.permissions');
   });
 
   test('toggle expansion uses stable check ids', () {

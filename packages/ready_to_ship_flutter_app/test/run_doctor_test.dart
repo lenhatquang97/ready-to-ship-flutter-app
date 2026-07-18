@@ -64,7 +64,7 @@ final class _EventPlugin implements CancellablePluginClient {
     name: id,
     version: '1.0.0',
     protocolVersion: protocolVersion,
-    supportedPlatforms: const {'android', 'ios'},
+    supportedPlatforms: const {'android'},
     requiresNetwork: false,
     checks: [
       CheckDefinition(

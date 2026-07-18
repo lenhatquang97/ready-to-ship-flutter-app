@@ -27,7 +27,7 @@ void main() {
       final report = jsonDecode(process.stdout as String) as Map;
       expect(report['ready'], isTrue);
       expect(report['score'], 100);
-      expect((report['results'] as List).length, greaterThan(20));
+      expect((report['results'] as List).length, greaterThan(10));
     },
   );
 }
@@ -53,35 +53,11 @@ android { compileSdkVersion 35
   File(
     '$root/android/app/src/main/AndroidManifest.xml',
   ).writeAsStringSync('<manifest><application /></manifest>');
-  Directory('$root/ios/Runner.xcodeproj').createSync(recursive: true);
-  Directory('$root/ios/Runner').createSync(recursive: true);
-  File('$root/ios/Runner.xcodeproj/project.pbxproj').writeAsStringSync(
-    'PRODUCT_BUNDLE_IDENTIFIER = dev.ready.production;\nCODE_SIGN_STYLE = Automatic;',
-  );
-  File('$root/ios/Runner/Info.plist').writeAsStringSync('''
-<plist><dict>
-<key>NSCameraUsageDescription</key><string>Scan documents selected by the user.</string>
-</dict></plist>
-''');
-  const pluginIds = [
-    'flutter_core',
-    'android_release',
-    'ios_release',
-    'manual_release',
-  ];
-  const manualIds = [
-    'manual.privacy_policy',
-    'manual.terms',
-    'manual.support_contact',
-    'manual.store_assets',
-    'manual.android_closed_testing',
-    'manual.ios_review_readiness',
-    'manual.regression_testing',
-  ];
+  const pluginIds = ['flutter_core', 'android_release'];
   File('$root/.ready_to_ship.yaml').writeAsStringSync(
     jsonEncode({
       'threshold': 90,
-      'platforms': ['android', 'ios'],
+      'platforms': ['android'],
       'networkAllowed': false,
       'plugins': [
         for (final id in pluginIds)
@@ -92,15 +68,6 @@ android { compileSdkVersion 35
               'configuration': {'runCommands': false, 'runBuilds': false},
           },
       ],
-      'attestations': {
-        for (final id in manualIds)
-          id: {
-            'status': 'complete',
-            'evidence': 'reviewed:$id',
-            'reviewedAt': DateTime.now().toUtc().toIso8601String(),
-            'appVersion': '1.0.0+1',
-          },
-      },
     }),
   );
   File('$root/ready_to_ship.lock').writeAsStringSync(

@@ -20,13 +20,13 @@ const _failure = CheckResult(
 );
 
 const _warning = CheckResult(
-  checkId: 'ios.privacy',
+  checkId: 'android.permissions',
   status: CheckStatus.warning,
-  summary: 'Review privacy descriptions before the App Store submission.',
-  evidence: ['NSCameraUsageDescription is generic.'],
-  remediation: 'Explain camera usage.',
+  summary: 'Review sensitive permissions before Play Store submission.',
+  evidence: ['Camera permission disclosure is incomplete.'],
+  remediation: 'Document camera usage.',
   durationMilliseconds: 12,
-  metadata: {'plugin': 'ios', 'impact': 'Review delay.'},
+  metadata: {'plugin': 'android', 'impact': 'Review delay.'},
 );
 
 const _pass = CheckResult(
@@ -47,13 +47,13 @@ const _report = DoctorReport(
 DoctorTuiState get _runningState => DoctorTuiState(
   session: const DoctorSession(
     results: [_warning],
-    expandedCheckIds: {'ios.privacy'},
+    expandedCheckIds: {'android.permissions'},
     running: true,
   ),
   progress: DoctorTuiProgress(
-    pluginIds: const ['android', 'ios', 'web'],
-    activePluginIds: const {'ios'},
-    completedPluginIds: const {'android'},
+    pluginIds: const ['flutter_core', 'android_release', 'playbook'],
+    activePluginIds: const {'playbook'},
+    completedPluginIds: const {'flutter_core'},
   ),
   width: 80,
   height: 24,
@@ -273,12 +273,12 @@ void main() {
       progress: DoctorTuiProgress(
         pluginIds: const [
           'android-release-signing-plugin',
-          'ios-privacy-manifest-plugin',
+          'policy-intelligence-plugin',
           'web-production-policy-plugin',
         ],
         activePluginIds: const {
           'android-release-signing-plugin',
-          'ios-privacy-manifest-plugin',
+          'policy-intelligence-plugin',
         },
         completedPluginIds: const {'web-production-policy-plugin'},
       ),
@@ -321,7 +321,7 @@ void main() {
       session: const DoctorSession(results: [_warning]),
       report: _report,
       phase: DoctorTuiPhase.cancelled,
-      executionDiagnostics: const ['ios plugin exited early'],
+      executionDiagnostics: const ['policy plugin exited early'],
       width: 80,
       height: 16,
     );
@@ -331,7 +331,7 @@ void main() {
     );
 
     expect(frame, contains('CANCELLED'));
-    expect(frame, contains('Diagnostics: ios plugin exited early'));
+    expect(frame, contains('Diagnostics: policy plugin exited early'));
     expect(frame, isNot(contains('82')));
     expect(frame, isNot(contains('Score')));
   });

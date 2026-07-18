@@ -12,7 +12,7 @@ final class ExamplePlugin implements ReadyToShipPlugin {
     name: 'Example checks',
     version: '1.0.0',
     protocolVersion: protocolVersion,
-    supportedPlatforms: {'android', 'ios'},
+    supportedPlatforms: {'android'},
     requiresNetwork: false,
     checks: [
       CheckDefinition(
@@ -55,4 +55,3 @@ ready-to-ship-flutter-app plugin remove example
 The executable prints its `PluginManifest` for `--manifest`. For checks, it reads one `CheckRequest` JSON line from stdin and writes one protocol response line to stdout. Keep logs on stderr, return every declared check exactly once, and never return secrets as evidence. The core owns weights, scores, critical caps, report formatting, and exit codes.
 
 Protocol `1.x` additions must remain backward compatible. Breaking fields or semantics require protocol `2.0.0`. See the machine-readable schemas in `docs/schemas`.
-

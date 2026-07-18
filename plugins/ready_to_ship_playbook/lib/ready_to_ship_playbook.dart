@@ -12,7 +12,7 @@ final class PlaybookPlugin implements ReadyToShipPlugin {
     name: 'Optional production playbook profiles',
     version: '0.1.0',
     protocolVersion: protocolVersion,
-    supportedPlatforms: {'android', 'ios'},
+    supportedPlatforms: {'android'},
     requiresNetwork: false,
     checks: [
       CheckDefinition(
@@ -125,12 +125,6 @@ final class PlaybookPlugin implements ReadyToShipPlugin {
           p.join(request.projectRoot, 'android/app/google-services.json'),
         ).existsSync()) {
       missing.add('android/google-services.json');
-    }
-    if (request.platforms.contains('ios') &&
-        !File(
-          p.join(request.projectRoot, 'ios/Runner/GoogleService-Info.plist'),
-        ).existsSync()) {
-      missing.add('ios/GoogleService-Info.plist');
     }
     return CheckResult(
       checkId: 'playbook.firebase',

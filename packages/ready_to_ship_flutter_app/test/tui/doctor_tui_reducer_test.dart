@@ -11,7 +11,7 @@ void main() {
       summary: 'Debug signing',
     ),
     CheckResult(
-      checkId: 'ios.privacy',
+      checkId: 'android.permissions',
       status: CheckStatus.warning,
       summary: 'Review privacy',
     ),
@@ -20,9 +20,9 @@ void main() {
   test('keyboard navigation and expansion reduce pure state', () {
     var state = DoctorTuiState(session: const DoctorSession(results: results));
     state = reduceDoctorTui(state, mapDoctorKey('j', state));
-    expect(state.session.selectedFinding?.checkId, 'ios.privacy');
+    expect(state.session.selectedFinding?.checkId, 'android.permissions');
     state = reduceDoctorTui(state, mapDoctorKey('enter', state));
-    expect(state.session.expandedCheckIds, {'ios.privacy'});
+    expect(state.session.expandedCheckIds, {'android.permissions'});
   });
 
   test('right and left set expansion while space toggles it', () {

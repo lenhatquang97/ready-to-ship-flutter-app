@@ -24,7 +24,7 @@ void main() {
       name: 'Firebase checks',
       version: '1.2.0',
       protocolVersion: protocolVersion,
-      supportedPlatforms: {'android', 'ios'},
+      supportedPlatforms: {'android'},
       requiresNetwork: false,
       checks: [],
     );

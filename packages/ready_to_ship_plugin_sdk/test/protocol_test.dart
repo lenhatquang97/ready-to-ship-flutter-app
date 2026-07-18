@@ -10,7 +10,7 @@ void main() {
       name: 'Example checks',
       version: '1.2.3',
       protocolVersion: protocolVersion,
-      supportedPlatforms: {'android', 'ios'},
+      supportedPlatforms: {'android'},
       requiresNetwork: false,
       checks: [
         CheckDefinition(

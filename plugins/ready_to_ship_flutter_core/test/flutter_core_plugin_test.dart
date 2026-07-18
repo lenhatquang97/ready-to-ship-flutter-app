@@ -35,6 +35,9 @@ dependencies:
       ),
     );
 
+    expect(plugin.manifest.supportedPlatforms, {'android'});
+    expect(plugin.manifest.checks, hasLength(7));
+    expect(results, hasLength(7));
     expect(_result(results, 'flutter.project').status, CheckStatus.pass);
     expect(_result(results, 'flutter.version').status, CheckStatus.pass);
     expect(_result(results, 'flutter.analyze').status, CheckStatus.pass);

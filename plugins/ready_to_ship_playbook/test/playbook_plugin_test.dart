@@ -20,16 +20,12 @@ dependencies:
     File(
       '${project.path}/android/app/google-services.json',
     ).writeAsStringSync('{}');
-    Directory('${project.path}/ios/Runner').createSync(recursive: true);
-    File(
-      '${project.path}/ios/Runner/GoogleService-Info.plist',
-    ).writeAsStringSync('<plist/>');
-
-    final results = await PlaybookPlugin().check(
+    final plugin = PlaybookPlugin();
+    final results = await plugin.check(
       CheckRequest(
         protocolVersion: protocolVersion,
         projectRoot: project.path,
-        platforms: const {'android', 'ios'},
+        platforms: const {'android'},
         offline: false,
         configuration: const {
           'profiles': ['firebase'],
@@ -37,6 +33,7 @@ dependencies:
       ),
     );
 
+    expect(plugin.manifest.supportedPlatforms, {'android'});
     expect(_result(results, 'playbook.firebase').status, CheckStatus.pass);
     expect(_result(results, 'playbook.ci').status, CheckStatus.skipped);
   });

@@ -24,7 +24,7 @@ void main() {
       final pluginIds = ['flutter_core'];
       final activePluginIds = {'flutter_core'};
       final completedPluginIds = {'android_release'};
-      final failedPluginIds = {'ios_release'};
+      final failedPluginIds = {'policy_intelligence'};
       final progress = DoctorTuiProgress(
         pluginIds: pluginIds,
         activePluginIds: activePluginIds,
@@ -40,7 +40,7 @@ void main() {
       expect(progress.pluginIds, ['flutter_core']);
       expect(progress.activePluginIds, {'flutter_core'});
       expect(progress.completedPluginIds, {'android_release'});
-      expect(progress.failedPluginIds, {'ios_release'});
+      expect(progress.failedPluginIds, {'policy_intelligence'});
       expect(
         () => progress.pluginIds.add('web_release'),
         throwsUnsupportedError,
@@ -105,14 +105,19 @@ void main() {
 
   test('keeps plugin diagnostics separate from findings', () {
     var state = DoctorTuiState(session: const DoctorSession());
-    state = applyDoctorRunEvent(state, const DoctorRunStarted(['ios_release']));
     state = applyDoctorRunEvent(
       state,
-      const PluginRunFailed('ios_release', 'xcodebuild unavailable'),
+      const DoctorRunStarted(['policy_intelligence']),
+    );
+    state = applyDoctorRunEvent(
+      state,
+      const PluginRunFailed('policy_intelligence', 'API unavailable'),
     );
 
-    expect(state.progress.failedPluginIds, {'ios_release'});
-    expect(state.executionDiagnostics, ['ios_release: xcodebuild unavailable']);
+    expect(state.progress.failedPluginIds, {'policy_intelligence'});
+    expect(state.executionDiagnostics, [
+      'policy_intelligence: API unavailable',
+    ]);
     expect(state.session.results, isEmpty);
   });
 

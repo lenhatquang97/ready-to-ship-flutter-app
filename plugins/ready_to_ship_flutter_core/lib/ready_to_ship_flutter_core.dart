@@ -29,7 +29,7 @@ final class FlutterCorePlugin implements ReadyToShipPlugin {
     name: 'Flutter core readiness',
     version: '0.1.0',
     protocolVersion: protocolVersion,
-    supportedPlatforms: {'android', 'ios'},
+    supportedPlatforms: {'android'},
     requiresNetwork: false,
     checks: [
       CheckDefinition(
@@ -67,13 +67,6 @@ final class FlutterCorePlugin implements ReadyToShipPlugin {
       CheckDefinition(
         id: 'flutter.android_build',
         title: 'Android release build succeeds',
-        category: 'build',
-        defaultWeight: 10,
-        critical: true,
-      ),
-      CheckDefinition(
-        id: 'flutter.ios_build',
-        title: 'iOS release build succeeds',
         category: 'build',
         defaultWeight: 10,
         critical: true,
@@ -165,8 +158,7 @@ final class FlutterCorePlugin implements ReadyToShipPlugin {
         );
       }
     }
-    results.add(await _buildResult(request, 'android', runBuilds));
-    results.add(await _buildResult(request, 'ios', runBuilds));
+    results.add(await _buildResult(request, runBuilds));
     final tracked = await trackedFiles(root);
     final risky = tracked.where(_looksSecret).toList()..sort();
     results.add(
@@ -206,17 +198,13 @@ final class FlutterCorePlugin implements ReadyToShipPlugin {
     );
   }
 
-  Future<CheckResult> _buildResult(
-    CheckRequest request,
-    String platform,
-    bool runBuilds,
-  ) async {
-    final id = 'flutter.${platform}_build';
-    if (!request.platforms.contains(platform)) {
-      return CheckResult(
+  Future<CheckResult> _buildResult(CheckRequest request, bool runBuilds) async {
+    const id = 'flutter.android_build';
+    if (!request.platforms.contains('android')) {
+      return const CheckResult(
         checkId: id,
         status: CheckStatus.skipped,
-        summary: '$platform is not a selected target.',
+        summary: 'android is not a selected target.',
       );
     }
     if (!runBuilds) {
@@ -226,20 +214,7 @@ final class FlutterCorePlugin implements ReadyToShipPlugin {
         summary: 'Release builds are disabled by project policy.',
       );
     }
-    if (platform == 'ios' && !Platform.isMacOS) {
-      return const CheckResult(
-        checkId: 'flutter.ios_build',
-        status: CheckStatus.skipped,
-        summary: 'iOS builds require a macOS host.',
-      );
-    }
-    return _commandResult(
-      request.projectRoot,
-      id,
-      platform == 'android'
-          ? ['build', 'appbundle']
-          : ['build', 'ipa', '--no-codesign'],
-    );
+    return _commandResult(request.projectRoot, id, ['build', 'appbundle']);
   }
 }
 

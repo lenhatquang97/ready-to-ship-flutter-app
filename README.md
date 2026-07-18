@@ -1,6 +1,6 @@
 # Ready-to-Ship Flutter App
 
-`ready-to-ship-flutter-app` is an open-source, deterministic production-readiness doctor for Flutter applications. It inspects Android and iOS release configuration, executes quality and release checks, merges versioned human evidence, and produces a CI-safe verdict.
+`ready-to-ship-flutter-app` is an open-source, deterministic production-readiness doctor for Android Flutter applications. It inspects Android release configuration, executes quality and release checks, and produces a CI-safe verdict.
 
 It is a CLI rather than an agent skill: the same repository and lock file produce the same score without requiring an AI agent. An agent skill can call the JSON interface later to explain or remediate findings.
 
@@ -44,8 +44,6 @@ The output adapts automatically:
 READY — 94.2% (threshold 90.0%)
   flutter: 100.0%
   android: 91.7%
-  ios: 93.3%
-  store: 87.5%
 ```
 
 For CI or agent integrations:
@@ -63,12 +61,10 @@ Exit codes are stable:
 
 ## Check packs
 
-`init` enables four bundled plugins:
+`init` enables two bundled plugins:
 
 - Flutter project, version, dependency, analysis, test, build, and tracked-secret checks
 - Android application ID, signing, target API, manifest security, permissions, and exported components
-- iOS bundle ID, signing, App Transport Security, privacy descriptions, and entitlements
-- Versioned store, testing, privacy, terms, and support attestations
 
 Two bundled plugins are opt-in:
 
@@ -95,7 +91,7 @@ The key is read only from the environment and is never written to configuration,
 - [Architecture and contribution boundaries](docs/architecture.md)
 - [Contributing](CONTRIBUTING.md)
 
-The CLI diagnoses release readiness. It does not submit applications, replace fastlane/store tooling, or predict product-market fit.
+The CLI diagnoses Android release readiness. It does not submit applications, replace Play Store tooling, or predict product-market fit.
 
 ## License
 

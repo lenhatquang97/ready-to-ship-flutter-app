@@ -1,5 +1,5 @@
 name: ready_to_ship_flutter_app
-description: Production-readiness doctor for Android and iOS Flutter apps.
+description: Production-readiness doctor for Android Flutter apps.
 version: 0.1.0
 repository: https://github.com/lenhatquang97/ready-to-ship-flutter-app
 environment:
@@ -17,8 +17,6 @@ dependencies:
   ready_to_ship_core: ^0.1.0
   ready_to_ship_android_release: ^0.1.0
   ready_to_ship_flutter_core: ^0.1.0
-  ready_to_ship_ios_release: ^0.1.0
-  ready_to_ship_manual_release: ^0.1.0
   ready_to_ship_playbook: ^0.1.0
   ready_to_ship_policy_intelligence: ^0.1.0
   yaml: ^3.1.3

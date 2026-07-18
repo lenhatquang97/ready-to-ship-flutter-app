@@ -5,8 +5,6 @@ import 'package:args/args.dart';
 import 'package:path/path.dart' as p;
 import 'package:ready_to_ship_android_release/ready_to_ship_android_release.dart';
 import 'package:ready_to_ship_flutter_core/ready_to_ship_flutter_core.dart';
-import 'package:ready_to_ship_ios_release/ready_to_ship_ios_release.dart';
-import 'package:ready_to_ship_manual_release/ready_to_ship_manual_release.dart';
 import 'package:ready_to_ship_playbook/ready_to_ship_playbook.dart';
 import 'package:ready_to_ship_plugin_sdk/ready_to_ship_plugin_sdk.dart';
 import 'package:ready_to_ship_policy_intelligence/ready_to_ship_policy_intelligence.dart';
@@ -21,12 +19,7 @@ import 'presentation/presenter.dart';
 
 const _configName = '.ready_to_ship.yaml';
 const _lockName = 'ready_to_ship.lock';
-const _officialPluginIds = [
-  'flutter_core',
-  'android_release',
-  'ios_release',
-  'manual_release',
-];
+const _officialPluginIds = ['flutter_core', 'android_release'];
 
 Future<int> runCli(
   List<String> arguments, {
@@ -157,8 +150,6 @@ Future<int> _runBundledPlugin(
   final plugin = switch (id) {
     'flutter_core' => FlutterCorePlugin(),
     'android_release' => AndroidReleasePlugin(),
-    'ios_release' => IosReleasePlugin(),
-    'manual_release' => ManualReleasePlugin(),
     'policy_intelligence' => PolicyIntelligencePlugin(),
     'playbook' => PlaybookPlugin(),
     _ => null,

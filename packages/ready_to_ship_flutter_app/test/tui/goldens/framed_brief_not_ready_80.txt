@@ -11,8 +11,8 @@ FINDINGS 3/3 · all
     Impact: Store submission is blocked.
     Fix: Configure a protected upload key before release.
     Duration: 42 ms
-  ▲ ios.privacy
-    Review privacy descriptions before the App Store submission.
+  ▲ android.permissions
+    Review sensitive permissions before Play Store submission.
   ✓ flutter.tests
     All release tests passed.
 

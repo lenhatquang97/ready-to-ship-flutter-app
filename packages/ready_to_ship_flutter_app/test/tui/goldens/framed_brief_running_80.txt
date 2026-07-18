@@ -2,15 +2,15 @@
 │ ✦ Ready to Ship · Flutter Doctor │
 ╰──────────────────────────────────╯
 CHECKING  1/3 plugins
-Active: ios · checking…
+Active: playbook · checking…
 Counts  fail 0 · warn 1 · manual 0 · pass 0 · skip 0
 FINDINGS 1/1 · all
-❯ ▲ ios.privacy
-    Review privacy descriptions before the App Store submission.
-    Plugin: ios
-    Evidence: NSCameraUsageDescription is generic.
+❯ ▲ android.permissions
+    Review sensitive permissions before Play Store submission.
+    Plugin: android
+    Evidence: Camera permission disclosure is incomplete.
     Impact: Review delay.
-    Fix: Explain camera usage.
+    Fix: Document camera usage.
     Duration: 12 ms
 
 
