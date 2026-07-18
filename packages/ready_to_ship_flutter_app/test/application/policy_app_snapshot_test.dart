@@ -183,4 +183,70 @@ void main() {
     expect(first.canonicalJson, isNot(contains('top.secret')));
     expect(first.canonicalJson, isNot(contains('secret')));
   });
+
+  test('drops unknown check IDs before they reach the snapshot', () {
+    final snapshot = buildPolicyAppSnapshot(
+      results: const [
+        CheckResult(
+          checkId: 'class Secret {}',
+          status: CheckStatus.pass,
+          summary: 'ignored',
+        ),
+        CheckResult(
+          checkId: '/private/project/path',
+          status: CheckStatus.pass,
+          summary: 'ignored',
+        ),
+        CheckResult(
+          checkId: 'OPENAI_API_KEY=credential\n',
+          status: CheckStatus.pass,
+          summary: 'ignored',
+        ),
+      ],
+      secretValues: const [],
+    );
+
+    expect(snapshot.toJson()['checks'], isEmpty);
+    expect(snapshot.canonicalJson, isNot(contains('Secret')));
+    expect(snapshot.canonicalJson, isNot(contains('/private/project/path')));
+    expect(snapshot.canonicalJson, isNot(contains('OPENAI_API_KEY')));
+    expect(snapshot.canonicalJson, isNot(contains('credential')));
+  });
+
+  test('omits ambiguous duplicate IDs independently of result ordering', () {
+    const duplicatePass = CheckResult(
+      checkId: 'android.application_id',
+      status: CheckStatus.pass,
+      summary: 'ignored',
+      metadata: {'applicationId': 'dev.ready.one'},
+    );
+    const duplicateFail = CheckResult(
+      checkId: 'android.application_id',
+      status: CheckStatus.fail,
+      summary: 'ignored',
+      metadata: {'applicationId': 'dev.ready.two'},
+    );
+    const unique = CheckResult(
+      checkId: 'flutter.version',
+      status: CheckStatus.pass,
+      summary: 'ignored',
+      metadata: {'appVersion': '1.0.0+1'},
+    );
+
+    final first = buildPolicyAppSnapshot(
+      results: const [duplicatePass, unique, duplicateFail],
+      secretValues: const [],
+    );
+    final second = buildPolicyAppSnapshot(
+      results: const [duplicateFail, unique, duplicatePass],
+      secretValues: const [],
+    );
+
+    expect(first.canonicalJson, second.canonicalJson);
+    expect(first.sha256Hash, second.sha256Hash);
+    expect(first.toJson().containsKey('applicationId'), isFalse);
+    expect(first.toJson()['checks'], [
+      {'checkId': 'flutter.version', 'status': 'pass'},
+    ]);
+  });
 }

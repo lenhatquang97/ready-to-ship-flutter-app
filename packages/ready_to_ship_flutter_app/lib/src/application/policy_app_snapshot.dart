@@ -32,6 +32,22 @@ const _allowedMetadata = <String, Set<String>>{
   'android.exported_components': {'exportedComponentCount'},
 };
 
+const _allowedCheckIds = <String>{
+  'flutter.project',
+  'flutter.version',
+  'flutter.dependencies',
+  'flutter.analyze',
+  'flutter.tests',
+  'flutter.android_build',
+  'flutter.secrets',
+  'android.application_id',
+  'android.signing',
+  'android.target_api',
+  'android.network_security',
+  'android.permission_disclosures',
+  'android.exported_components',
+};
+
 const _maxAppVersionLength = 64;
 const _maxApplicationIdLength = 255;
 const _maxSdkLevel = 1000;
@@ -51,9 +67,22 @@ PolicyAppSnapshot buildPolicyAppSnapshot({
   required Iterable<String> secretValues,
 }) {
   final normalizedSecrets = _normalizeSecrets(secretValues);
+  final checkIdCounts = <String, int>{};
+  for (final result in results) {
+    if (_allowedCheckIds.contains(result.checkId)) {
+      checkIdCounts.update(
+        result.checkId,
+        (count) => count + 1,
+        ifAbsent: () => 1,
+      );
+    }
+  }
+  final selectedResults = results
+      .where((result) => checkIdCounts[result.checkId] == 1)
+      .toList();
   final values = <String, Object?>{
     'checks':
-        results
+        selectedResults
             .map(
               (result) => <String, Object?>{
                 'checkId': result.checkId,
@@ -67,7 +96,7 @@ PolicyAppSnapshot buildPolicyAppSnapshot({
             ),
           ),
   };
-  for (final result in results) {
+  for (final result in selectedResults) {
     final allowedFields = _allowedMetadata[result.checkId];
     if (allowedFields == null) continue;
     for (final field in allowedFields) {
