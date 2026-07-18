@@ -5,36 +5,37 @@ import 'package:ready_to_ship_flutter_app/src/presentation/tui/dart_tui_app.dart
 import 'package:ready_to_ship_flutter_app/src/presentation/tui/doctor_tui_state.dart';
 import 'package:ready_to_ship_plugin_sdk/ready_to_ship_plugin_sdk.dart';
 
+const inputReadyMarker = 'dart_tui_exit_fixture: input ready';
+
 Future<void> main() async {
   exitCode =
       await DartTuiDoctorApp(
         request: const DoctorRunRequest(projectRoot: '/tmp'),
         useColor: false,
       ).run(
-        _ImmediateRun(),
+        _IdleRun(),
         DoctorTuiState(
-          session: DoctorSession(running: true),
-          phase: DoctorTuiPhase.running,
+          session: const DoctorSession(),
+          report: const DoctorReport(
+            score: 100,
+            threshold: 90,
+            ready: true,
+            hasCriticalFailure: false,
+            categoryScores: {},
+            results: [],
+          ),
+          phase: DoctorTuiPhase.complete,
         ),
       );
 }
 
-final class _ImmediateRun implements DoctorRun {
+final class _IdleRun implements DoctorRun {
   @override
   Future<void> cancel() async {}
 
   @override
   Stream<DoctorRunEvent> execute(DoctorRunRequest request) async* {
-    yield const DoctorRunStarted([]);
-    yield const DoctorRunCompleted(
-      DoctorReport(
-        score: 100,
-        threshold: 90,
-        ready: true,
-        hasCriticalFailure: false,
-        categoryScores: {},
-        results: [],
-      ),
-    );
+    stderr.writeln(inputReadyMarker);
+    await stderr.flush();
   }
 }
