@@ -1,5 +1,6 @@
 import '../doctor_tui_layout.dart';
 import '../doctor_tui_state.dart';
+import '../doctor_tui_text.dart';
 import '../doctor_tui_theme.dart';
 
 List<String> renderDoctorShortcutBar(
@@ -20,7 +21,7 @@ List<String> renderDoctorShortcutBar(
   } else if (state.searching) {
     lines.add(theme.accent('/ ${state.searchBuffer}_'));
   } else if (state.notice case final notice?) {
-    lines.add(theme.muted(notice));
+    lines.add(theme.muted(sanitizeTerminalText(notice)));
   }
 
   switch (layout.density) {

@@ -99,7 +99,8 @@ List<String> _runningLines(
   DoctorTuiTheme theme,
 ) {
   final progress = state.progress;
-  final active = progress.activePluginIds.toList()..sort();
+  final active = progress.activePluginIds.map(sanitizeTerminalText).toList()
+    ..sort();
   final activeLabel = active.isEmpty ? 'none' : active.join(', ');
   final fraction = '${progress.finished}/${progress.total} plugins';
   final checking = 'checking${theme.ellipsis}';

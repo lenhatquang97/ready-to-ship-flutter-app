@@ -144,4 +144,28 @@ void main() {
     expect(state.report, same(report));
     expect(state.session.running, isFalse);
   });
+
+  test('no-color rendering strips SGR from plugin activity and notice', () {
+    const hostilePluginId =
+        'policy_\x1B[8mhidden\x1B[0m_\x1B[31mintelligence\x1B[0m';
+    var state = DoctorTuiState(
+      session: const DoctorSession(),
+      width: 80,
+      height: 16,
+    );
+    state = applyDoctorRunEvent(
+      state,
+      const DoctorRunStarted([hostilePluginId]),
+    );
+    state = applyDoctorRunEvent(state, const PluginRunStarted(hostilePluginId));
+
+    final frame = renderDoctorFrame(
+      state,
+      const DoctorTuiTheme(useColor: false),
+    );
+
+    expect(frame, isNot(contains('\x1B[')));
+    expect(frame, contains('Active: policy_hidden_intelligence'));
+    expect(frame, contains('Checking policy_hidden_intelligence…'));
+  });
 }
