@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  dart:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: 3.11.0
+      - run: dart pub get
+      - run: dart format --output=none --set-exit-if-changed .
+      - run: dart analyze
+      - run: >-
+          dart test
+          packages/ready_to_ship_plugin_sdk/test
+          packages/ready_to_ship_flutter_app/test
+          plugins/ready_to_ship_flutter_core/test
+          plugins/ready_to_ship_android_release/test
+          plugins/ready_to_ship_ios_release/test
+          plugins/ready_to_ship_manual_release/test
+          plugins/ready_to_ship_policy_intelligence/test
+          plugins/ready_to_ship_playbook/test
+
+  flutter-smoke:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.44.0
+          channel: stable
+          cache: true
+      - run: flutter --version

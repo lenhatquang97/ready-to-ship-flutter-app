@@ -1,0 +1,14 @@
+name: ready_to_ship_workspace
+publish_to: none
+environment:
+  sdk: ^3.11.0
+workspace:
+  - packages/ready_to_ship_plugin_sdk
+  - packages/ready_to_ship_core
+  - packages/ready_to_ship_flutter_app
+  - plugins/ready_to_ship_flutter_core
+  - plugins/ready_to_ship_android_release
+  - plugins/ready_to_ship_ios_release
+  - plugins/ready_to_ship_manual_release
+  - plugins/ready_to_ship_policy_intelligence
+  - plugins/ready_to_ship_playbook

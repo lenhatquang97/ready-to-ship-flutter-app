@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ready-to-ship.dev/schemas/doctor-report-1.0.0.json",
+  "title": "Ready-to-Ship doctor report",
+  "type": "object",
+  "required": ["schemaVersion", "score", "threshold", "ready", "hasCriticalFailure", "categoryScores", "results", "diagnostics"],
+  "properties": {
+    "schemaVersion": {"const": "1.0.0"},
+    "score": {"type": "number", "minimum": 0, "maximum": 100},
+    "threshold": {"type": "number", "minimum": 0, "maximum": 100},
+    "ready": {"type": "boolean"},
+    "hasCriticalFailure": {"type": "boolean"},
+    "categoryScores": {
+      "type": "object",
+      "additionalProperties": {"type": "number", "minimum": 0, "maximum": 100}
+    },
+    "results": {"type": "array", "items": {"type": "object"}},
+    "diagnostics": {"type": "array", "items": {"type": "string"}}
+  },
+  "additionalProperties": false
+}
+

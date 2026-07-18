@@ -1,0 +1,11 @@
+name: ready_to_ship_plugin_sdk
+description: Typed protocol and runner SDK for Ready-to-Ship Flutter App plugins.
+version: 0.1.0
+repository: https://github.com/lenhatquang97/ready-to-ship-flutter-app
+environment:
+  sdk: ^3.11.0
+resolution: workspace
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.29.0
+

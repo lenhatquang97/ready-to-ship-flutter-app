@@ -1,0 +1,13 @@
+name: ready_to_ship_core
+description: Pure domain and application contracts for Ready-to-Ship Flutter App.
+version: 0.1.0
+repository: https://github.com/lenhatquang97/ready-to-ship-flutter-app
+environment:
+  sdk: ^3.11.0
+resolution: workspace
+dependencies:
+  ready_to_ship_plugin_sdk: ^0.1.0
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.29.0
+

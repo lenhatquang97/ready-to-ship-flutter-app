@@ -1,0 +1,15 @@
+name: ready_to_ship_flutter_core
+description: Official Flutter core readiness checks.
+version: 0.1.0
+repository: https://github.com/lenhatquang97/ready-to-ship-flutter-app
+environment:
+  sdk: ^3.11.0
+resolution: workspace
+executables:
+  ready_to_ship_flutter_core: ready_to_ship_flutter_core
+dependencies:
+  path: ^1.9.1
+  ready_to_ship_plugin_sdk: ^0.1.0
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.29.0
