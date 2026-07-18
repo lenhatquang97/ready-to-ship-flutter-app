@@ -1,0 +1,32 @@
+name: Bug report
+description: Report incorrect checks, output, or terminal behavior
+title: "[Bug]: "
+labels: [bug]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: Include the command, expected behavior, and actual behavior.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: CLI, Dart, and Flutter versions
+    validations:
+      required: true
+  - type: dropdown
+    id: output
+    attributes:
+      label: Output mode
+      options: [Interactive TUI, Plain text, JSON]
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal reproduction
+      description: Remove secrets, signing credentials, and private evidence.
+    validations:
+      required: true

@@ -11,7 +11,7 @@ String renderDoctorFrame(DoctorTuiState state, DoctorTuiTheme theme) {
   final width = state.width;
   final report = state.report;
   final mark = theme.useGlyphs ? '◇' : '*';
-  final lines = <String>[
+  final header = <String>[
     theme.accent('$mark READY TO SHIP'),
     _headerStatus(state, report, theme),
     '',
@@ -19,37 +19,51 @@ String renderDoctorFrame(DoctorTuiState state, DoctorTuiTheme theme) {
   ];
 
   final findings = state.session.visibleFindings;
+  final body = <String>[];
+  var selectedBodyLine = 0;
   if (state.session.running && findings.isEmpty) {
-    lines.add(theme.accent('  Running production checks…'));
+    body.add(theme.accent('  Running production checks…'));
   } else if (findings.isEmpty) {
-    lines.add(theme.muted('  No findings match this view.'));
+    body.add(theme.muted('  No findings match this view.'));
   } else {
     for (var index = 0; index < findings.length; index++) {
       final finding = findings[index];
       final selected = index == state.session.selectedIndex;
-      lines.add(_findingLine(finding, selected, theme));
+      if (selected) selectedBodyLine = body.length;
+      body.add(_findingLine(finding, selected, theme));
       if (state.session.expandedCheckIds.contains(finding.checkId)) {
-        lines.addAll(_details(finding, width, theme));
+        body.addAll(_details(finding, width, theme));
       }
     }
   }
 
+  final context = <String>[];
   if (state.showHelp) {
-    lines.addAll([
-      '',
+    context.addAll([
       theme.accent('KEYBOARD HELP'),
       '  ↑↓/jk move   enter expand   f filter   / search',
       '  y copy       r rerun        ? help     q quit',
     ]);
   } else if (state.showCancelConfirmation) {
-    lines.addAll(['', theme.danger('Cancel the active doctor run? [y/N]')]);
+    context.add(theme.danger('Cancel the active doctor run? [y/N]'));
   } else if (state.searching) {
-    lines.addAll(['', theme.accent('/ ${state.searchBuffer}_')]);
+    context.add(theme.accent('/ ${state.searchBuffer}_'));
   } else if (state.notice != null) {
-    lines.addAll(['', theme.muted(state.notice!)]);
+    context.add(theme.muted(state.notice!));
   }
 
-  lines.addAll(['', theme.muted(_footer(width))]);
+  final tail = <String>[...context, '', theme.muted(_footer(width))];
+  final bodyHeight = (state.height - header.length - tail.length).clamp(
+    1,
+    state.height,
+  );
+  final maxStart = (body.length - bodyHeight).clamp(0, body.length);
+  final start = (selectedBodyLine - bodyHeight + 1).clamp(0, maxStart);
+  final visibleBody = body.skip(start).take(bodyHeight).toList();
+  while (visibleBody.length < bodyHeight) {
+    visibleBody.add('');
+  }
+  final lines = [...header, ...visibleBody, ...tail];
   return lines.take(state.height).map((line) => _clip(line, width)).join('\n');
 }
 

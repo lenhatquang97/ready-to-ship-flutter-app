@@ -21,6 +21,7 @@ jobs:
       - run: dart analyze
       - run: >-
           dart test
+          packages/ready_to_ship_core/test
           packages/ready_to_ship_plugin_sdk/test
           packages/ready_to_ship_flutter_app/test
           plugins/ready_to_ship_flutter_core/test
@@ -29,6 +30,7 @@ jobs:
           plugins/ready_to_ship_manual_release/test
           plugins/ready_to_ship_policy_intelligence/test
           plugins/ready_to_ship_playbook/test
+      - run: dart compile exe packages/ready_to_ship_flutter_app/bin/ready_to_ship_flutter_app.dart -o ready-to-ship-flutter-app
 
   flutter-smoke:
     runs-on: macos-latest

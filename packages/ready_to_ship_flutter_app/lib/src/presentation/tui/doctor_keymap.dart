@@ -15,7 +15,7 @@ DoctorTuiAction mapDoctorKey(String key, DoctorTuiState state) {
   if (state.showCancelConfirmation) {
     return switch (key.toLowerCase()) {
       'y' || 'enter' => const ConfirmCancellationTuiAction(),
-      'n' || 'escape' || 'q' => const NoopTuiAction(),
+      'n' || 'escape' || 'q' => const DismissCancellationTuiAction(),
       _ => const NoopTuiAction(),
     };
   }

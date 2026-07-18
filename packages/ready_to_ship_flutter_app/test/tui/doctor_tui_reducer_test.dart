@@ -52,4 +52,17 @@ void main() {
     expect(state.cancelRequested, isTrue);
     expect(state.quitRequested, isTrue);
   });
+
+  test('declining cancellation returns to the active doctor run', () {
+    var state = const DoctorTuiState(
+      session: DoctorSession(results: results, running: true),
+      phase: DoctorTuiPhase.running,
+    );
+    state = reduceDoctorTui(state, mapDoctorKey('q', state));
+    expect(state.showCancelConfirmation, isTrue);
+
+    state = reduceDoctorTui(state, mapDoctorKey('n', state));
+    expect(state.showCancelConfirmation, isFalse);
+    expect(state.quitRequested, isFalse);
+  });
 }

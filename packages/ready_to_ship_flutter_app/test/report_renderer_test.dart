@@ -28,6 +28,19 @@ void main() {
     expect(decoded['schemaVersion'], reportSchemaVersion);
     expect(decoded['ready'], isTrue);
     expect(decoded['score'], 92.5);
+    expect(
+      decoded.keys,
+      containsAll([
+        'schemaVersion',
+        'score',
+        'threshold',
+        'ready',
+        'hasCriticalFailure',
+        'categoryScores',
+        'results',
+        'diagnostics',
+      ]),
+    );
   });
 
   test('text output includes verdict, score, and remediation', () {

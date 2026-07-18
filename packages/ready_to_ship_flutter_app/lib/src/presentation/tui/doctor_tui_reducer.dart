@@ -70,6 +70,10 @@ final class ConfirmCancellationTuiAction extends DoctorTuiAction {
   const ConfirmCancellationTuiAction();
 }
 
+final class DismissCancellationTuiAction extends DoctorTuiAction {
+  const DismissCancellationTuiAction();
+}
+
 DoctorTuiState reduceDoctorTui(DoctorTuiState state, DoctorTuiAction action) =>
     switch (action) {
       NoopTuiAction() => state,
@@ -123,6 +127,9 @@ DoctorTuiState reduceDoctorTui(DoctorTuiState state, DoctorTuiAction action) =>
       ConfirmCancellationTuiAction() => state.copyWith(
         cancelRequested: true,
         quitRequested: true,
+        showCancelConfirmation: false,
+      ),
+      DismissCancellationTuiAction() => state.copyWith(
         showCancelConfirmation: false,
       ),
     };

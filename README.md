@@ -17,6 +17,29 @@ ready-to-ship-flutter-app doctor
 
 Commit `.ready_to_ship.yaml` and `ready_to_ship.lock`. The default verdict requires at least 90% and no critical failure.
 
+In an interactive terminal, `doctor` opens a yellow keyboard dashboard. It streams plugin progress and lets you inspect evidence without modifying the project:
+
+```text
+◇ READY TO SHIP
+82.0% · NOT READY
+
+Findings 12/12 · blockers
+❯ android.signing  [FAIL] Release uses debug signing.
+    Fix: Configure a protected upload key.
+
+↑↓/jk move · enter expand · f filter · / search · y copy · r rerun · ? help · q quit
+```
+
+Use Arrow keys or `j`/`k` to move, Enter or Space to expand, `f` to cycle filters, `/` to search, `y` to copy, `r` to rerun, `?` for help, and `q` to quit. Ctrl-C or confirmed cancellation exits `130` and restores the terminal.
+
+The output adapts automatically:
+
+- TTY input and output: interactive TUI
+- pipes, redirects, `TERM=dumb`, or `--no-tui`: stable plain text
+- `--format json`: schema-versioned JSON without progress or ANSI
+- `NO_COLOR` or `--color never`: accessible no-color output
+- `--tui`: require an interactive-capable terminal
+
 ```text
 READY — 94.2% (threshold 90.0%)
   flutter: 100.0%
@@ -69,10 +92,11 @@ The key is read only from the environment and is never written to configuration,
 - [Security and trust model](docs/security.md)
 - [CI integration](docs/ci.md)
 - [JSON schemas](docs/schemas)
+- [Architecture and contribution boundaries](docs/architecture.md)
+- [Contributing](CONTRIBUTING.md)
 
 The CLI diagnoses release readiness. It does not submit applications, replace fastlane/store tooling, or predict product-market fit.
 
 ## License
 
 GPL-3.0. See [LICENSE](LICENSE).
-

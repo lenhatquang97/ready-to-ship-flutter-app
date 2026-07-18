@@ -81,6 +81,34 @@ void main() {
     },
   );
 
+  test('piped text never emits terminal control sequences', () async {
+    File(
+      '${project.path}/.ready_to_ship.yaml',
+    ).writeAsStringSync(jsonEncode({'plugins': <Object?>[]}));
+    File('${project.path}/ready_to_ship.lock').writeAsStringSync(
+      jsonEncode({'schemaVersion': '1.0.0', 'plugins': <Object?>[]}),
+    );
+    final out = StringBuffer();
+
+    await runCli(
+      const ['doctor', '--no-tui', '--color', 'never'],
+      currentDirectory: project.path,
+      out: out,
+      err: StringBuffer(),
+      terminalCapabilities: const TerminalCapabilities(
+        isInputTty: false,
+        isOutputTty: false,
+        term: null,
+        noColor: true,
+        supportsAnsi: false,
+      ),
+    );
+
+    expect(out.toString(), isNot(contains('\x1B[?1049')));
+    expect(out.toString(), isNot(contains('\x1B[?25')));
+    expect(out.toString(), isNot(contains('\x1B[')));
+  });
+
   test('invalid config returns execution error exit code', () async {
     File(
       '${project.path}/.ready_to_ship.yaml',
