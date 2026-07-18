@@ -61,16 +61,126 @@ void main() {
     final snapshot = buildPolicyAppSnapshot(
       results: [
         const CheckResult(
-          checkId: 'flutter.version',
+          checkId: 'android.application_id',
           status: CheckStatus.pass,
-          summary: 'App version is top-secret.',
-          metadata: {'appVersion': 'top-secret'},
+          summary: 'Application ID is dev.top.secret.app.',
+          metadata: {'applicationId': 'dev.top.secret.app'},
         ),
       ],
-      secretValues: const ['top-secret'],
+      secretValues: const ['top.secret'],
     );
 
-    expect(snapshot.canonicalJson, isNot(contains('top-secret')));
-    expect(snapshot.toJson()['appVersion'], '[REDACTED]');
+    expect(snapshot.canonicalJson, isNot(contains('top.secret')));
+    expect(snapshot.toJson()['applicationId'], 'dev.[REDACTED].app');
+  });
+
+  test('drops malformed and privacy-sensitive allowlisted metadata', () {
+    final snapshot = buildPolicyAppSnapshot(
+      results: [
+        const CheckResult(
+          checkId: 'flutter.version',
+          status: CheckStatus.pass,
+          summary: 'ignored',
+          metadata: {'appVersion': 'class Secret {}\nAPI_KEY=credential'},
+        ),
+        const CheckResult(
+          checkId: 'android.application_id',
+          status: CheckStatus.pass,
+          summary: 'ignored',
+          metadata: {'applicationId': 'dev.ready.app/private/path'},
+        ),
+        const CheckResult(
+          checkId: 'android.target_api',
+          status: CheckStatus.pass,
+          summary: 'ignored',
+          metadata: {'targetApi': '35', 'acceptedMinimum': -1},
+        ),
+        const CheckResult(
+          checkId: 'android.signing',
+          status: CheckStatus.pass,
+          summary: 'ignored',
+          metadata: {'releaseSigningPresent': 1},
+        ),
+        const CheckResult(
+          checkId: 'android.network_security',
+          status: CheckStatus.pass,
+          summary: 'ignored',
+          metadata: {'cleartextTrafficEnabled': 'false'},
+        ),
+        CheckResult(
+          checkId: 'android.permission_disclosures',
+          status: CheckStatus.pass,
+          summary: 'ignored',
+          metadata: {
+            'declaredDangerousPermissions': [
+              'android.permission.CAMERA',
+              '/private/project/path',
+            ],
+            'undisclosedPermissions': List.filled(
+              65,
+              'android.permission.CAMERA',
+            ),
+          },
+        ),
+        const CheckResult(
+          checkId: 'android.exported_components',
+          status: CheckStatus.pass,
+          summary: 'ignored',
+          metadata: {'exportedComponentCount': -1},
+        ),
+      ],
+      secretValues: const [],
+    );
+
+    expect(snapshot.toJson().keys, {'schemaVersion', 'checks'});
+    expect(snapshot.canonicalJson, isNot(contains('Secret')));
+    expect(snapshot.canonicalJson, isNot(contains('API_KEY')));
+    expect(snapshot.canonicalJson, isNot(contains('credential')));
+    expect(snapshot.canonicalJson, isNot(contains('/private/project/path')));
+  });
+
+  test('does not change after source or returned JSON is mutated', () {
+    final source = <String, Object?>{
+      'nested': <String, Object?>{
+        'items': <String>['one'],
+      },
+    };
+    final snapshot = PolicyAppSnapshot(source);
+    final canonicalJson = snapshot.canonicalJson;
+    final sha256Hash = snapshot.sha256Hash;
+
+    ((source['nested']! as Map)['items']! as List).add('source mutation');
+    final returnedJson = snapshot.toJson();
+    ((returnedJson['nested']! as Map)['items']! as List).add(
+      'returned mutation',
+    );
+
+    expect(snapshot.canonicalJson, canonicalJson);
+    expect(snapshot.sha256Hash, sha256Hash);
+  });
+
+  test('normalizes overlapping secrets before redaction', () {
+    final results = [
+      const CheckResult(
+        checkId: 'android.application_id',
+        status: CheckStatus.pass,
+        summary: 'ignored',
+        metadata: {'applicationId': 'dev.top.secret.app'},
+      ),
+    ];
+
+    final first = buildPolicyAppSnapshot(
+      results: results,
+      secretValues: const ['secret', 'top.secret'],
+    );
+    final second = buildPolicyAppSnapshot(
+      results: results,
+      secretValues: const ['top.secret', 'secret'],
+    );
+
+    expect(first.canonicalJson, second.canonicalJson);
+    expect(first.sha256Hash, second.sha256Hash);
+    expect(first.canonicalJson, isNot(contains('top.secret')));
+    expect(first.canonicalJson, isNot(contains('secret')));
   });
 }

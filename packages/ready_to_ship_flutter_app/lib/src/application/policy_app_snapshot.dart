@@ -7,11 +7,11 @@ import '../redaction.dart';
 
 final class PolicyAppSnapshot {
   PolicyAppSnapshot(Map<String, Object?> values)
-    : _values = Map.unmodifiable({'schemaVersion': '1.0.0', ...values});
+    : _values = _freezeMap({'schemaVersion': '1.0.0', ...values});
 
   final Map<String, Object?> _values;
 
-  Map<String, Object?> toJson() => Map.of(_values);
+  Map<String, Object?> toJson() => _copyMap(_values);
 
   String get canonicalJson => jsonEncode(_canonicalize(_values));
 
@@ -32,10 +32,25 @@ const _allowedMetadata = <String, Set<String>>{
   'android.exported_components': {'exportedComponentCount'},
 };
 
+const _maxAppVersionLength = 64;
+const _maxApplicationIdLength = 255;
+const _maxSdkLevel = 1000;
+const _maxExportedComponentCount = 100000;
+const _maxPermissionCount = 64;
+const _maxPermissionLength = 128;
+final _appVersionPattern = RegExp(
+  r'^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\+(?:0|[1-9]\d*)$',
+);
+final _applicationIdPattern = RegExp(
+  r'^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+$',
+);
+final _permissionPattern = RegExp(r'^android\.permission\.[A-Z0-9_]+$');
+
 PolicyAppSnapshot buildPolicyAppSnapshot({
   required List<CheckResult> results,
   required Iterable<String> secretValues,
 }) {
+  final normalizedSecrets = _normalizeSecrets(secretValues);
   final values = <String, Object?>{
     'checks':
         results
@@ -57,11 +72,78 @@ PolicyAppSnapshot buildPolicyAppSnapshot({
     if (allowedFields == null) continue;
     for (final field in allowedFields) {
       if (result.metadata.containsKey(field)) {
-        values[field] = _redactValue(result.metadata[field], secretValues);
+        final value = _validateMetadata(field, result.metadata[field]);
+        if (value != null) {
+          values[field] = _redactValue(value, normalizedSecrets);
+        }
       }
     }
   }
   return PolicyAppSnapshot(values);
+}
+
+List<String> _normalizeSecrets(Iterable<String> secretValues) {
+  final normalized = secretValues.where((value) => value.isNotEmpty).toSet()
+    ..remove('');
+  return normalized.toList()..sort((left, right) {
+    final byLength = right.length.compareTo(left.length);
+    return byLength != 0 ? byLength : left.compareTo(right);
+  });
+}
+
+Object? _validateMetadata(String field, Object? value) => switch (field) {
+  'appVersion' => _validString(
+    value,
+    maxLength: _maxAppVersionLength,
+    pattern: _appVersionPattern,
+  ),
+  'applicationId' => _validString(
+    value,
+    maxLength: _maxApplicationIdLength,
+    pattern: _applicationIdPattern,
+  ),
+  'targetApi' ||
+  'acceptedMinimum' => _validNonNegativeInt(value, maximum: _maxSdkLevel),
+  'exportedComponentCount' => _validNonNegativeInt(
+    value,
+    maximum: _maxExportedComponentCount,
+  ),
+  'releaseSigningPresent' ||
+  'cleartextTrafficEnabled' => value is bool ? value : null,
+  'declaredDangerousPermissions' ||
+  'undisclosedPermissions' => _validPermissions(value),
+  _ => null,
+};
+
+String? _validString(
+  Object? value, {
+  required int maxLength,
+  required RegExp pattern,
+}) {
+  if (value is! String ||
+      value.length > maxLength ||
+      !pattern.hasMatch(value)) {
+    return null;
+  }
+  return value;
+}
+
+int? _validNonNegativeInt(Object? value, {required int maximum}) =>
+    value is int && value >= 0 && value <= maximum ? value : null;
+
+List<String>? _validPermissions(Object? value) {
+  if (value is! List || value.length > _maxPermissionCount) return null;
+  final permissions = <String>[];
+  for (final permission in value) {
+    if (permission is! String ||
+        permission.length > _maxPermissionLength ||
+        !_permissionPattern.hasMatch(permission)) {
+      return null;
+    }
+    permissions.add(permission);
+  }
+  permissions.sort();
+  return permissions;
 }
 
 Object? _redactValue(Object? value, Iterable<String> secretValues) {
@@ -89,6 +171,41 @@ Object? _canonicalize(Object? value) {
   }
   if (value is Iterable) {
     return value.map(_canonicalize).toList();
+  }
+  return value;
+}
+
+Map<String, Object?> _freezeMap(Map<String, Object?> value) =>
+    Map<String, Object?>.unmodifiable({
+      for (final entry in value.entries) entry.key: _freeze(entry.value),
+    });
+
+Object? _freeze(Object? value) {
+  if (value is Map) {
+    return Map<String, Object?>.unmodifiable({
+      for (final entry in value.entries)
+        entry.key.toString(): _freeze(entry.value),
+    });
+  }
+  if (value is Iterable) {
+    return List<Object?>.unmodifiable(value.map(_freeze));
+  }
+  return value;
+}
+
+Map<String, Object?> _copyMap(Map<String, Object?> value) => {
+  for (final entry in value.entries) entry.key: _copy(entry.value),
+};
+
+Object? _copy(Object? value) {
+  if (value is Map) {
+    return {
+      for (final entry in value.entries)
+        entry.key.toString(): _copy(entry.value),
+    };
+  }
+  if (value is Iterable) {
+    return value.map(_copy).toList();
   }
   return value;
 }
