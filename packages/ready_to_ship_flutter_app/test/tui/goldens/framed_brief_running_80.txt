@@ -1,0 +1,24 @@
+╭──────────────────────────────────╮
+│ ✦ Ready to Ship · Flutter Doctor │
+╰──────────────────────────────────╯
+CHECKING  1/3 plugins
+Active: ios · checking…
+Counts  fail 0 · warn 1 · manual 0 · pass 0 · skip 0
+FINDINGS 1/1 · all
+❯ ▲ ios.privacy
+    Review privacy descriptions before the App Store submission.
+    Plugin: ios
+    Evidence: NSCameraUsageDescription is generic.
+    Impact: Review delay.
+    Fix: Explain camera usage.
+    Duration: 12 ms
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+↑↓/jk move · enter inspect · f filter · / search
+y copy · r rerun · ? help · q quit

@@ -17,7 +17,7 @@ void main() {
         .listen((chunk) {
           output.write(chunk);
           if (!rendered.isCompleted &&
-              output.toString().contains('READY TO SHIP')) {
+              output.toString().contains('Ready to Ship')) {
             rendered.complete();
           }
         });

@@ -1,0 +1,20 @@
+╭─────────────────╮
+│ ✦ Ready to Ship │
+╰─────────────────╯
+NOT READY · Score 82% · Target 90%
+critical blocker
+Counts F1 W0 M0 P0 S0
+FINDINGS 1/1 · all
+❯ ● android.signing
+    Release uses debug signing and
+    cannot be submitted safely.
+    Plugin: android
+    Evidence: Archive is signed with the
+      debug certificate.
+    Impact: Store submission is blocked.
+    Fix: Configure a protected upload
+      key before release.
+    Duration: 42 ms
+────────────────────────────────────────
+jk move · enter inspect
+? help · q quit

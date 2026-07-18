@@ -1,92 +1,251 @@
+import 'dart:io';
+
 import 'package:ready_to_ship_core/ready_to_ship_core.dart';
 import 'package:ready_to_ship_flutter_app/ready_to_ship_flutter_app.dart';
+import 'package:ready_to_ship_flutter_app/src/presentation/tui/components/doctor_findings_panel.dart';
+import 'package:ready_to_ship_flutter_app/src/presentation/tui/components/doctor_header_panel.dart';
+import 'package:ready_to_ship_flutter_app/src/presentation/tui/components/doctor_readiness_panel.dart';
+import 'package:ready_to_ship_flutter_app/src/presentation/tui/components/doctor_shortcut_bar.dart';
 import 'package:ready_to_ship_plugin_sdk/ready_to_ship_plugin_sdk.dart';
 import 'package:test/test.dart';
 
-void main() {
-  const report = DoctorReport(
-    score: 82,
-    threshold: 90,
-    ready: false,
-    hasCriticalFailure: true,
-    categoryScores: {'flutter': 100, 'android': 50},
+const _failure = CheckResult(
+  checkId: 'android.signing',
+  status: CheckStatus.fail,
+  summary: 'Release uses debug signing and cannot be submitted safely.',
+  evidence: ['Archive is signed with the debug certificate.'],
+  remediation: 'Configure a protected upload key before release.',
+  durationMilliseconds: 42,
+  metadata: {'plugin': 'android', 'impact': 'Store submission is blocked.'},
+);
+
+const _warning = CheckResult(
+  checkId: 'ios.privacy',
+  status: CheckStatus.warning,
+  summary: 'Review privacy descriptions before the App Store submission.',
+  evidence: ['NSCameraUsageDescription is generic.'],
+  remediation: 'Explain camera usage.',
+  durationMilliseconds: 12,
+  metadata: {'plugin': 'ios', 'impact': 'Review delay.'},
+);
+
+const _pass = CheckResult(
+  checkId: 'flutter.tests',
+  status: CheckStatus.pass,
+  summary: 'All release tests passed.',
+);
+
+const _report = DoctorReport(
+  score: 82,
+  threshold: 90,
+  ready: false,
+  hasCriticalFailure: true,
+  categoryScores: {'flutter': 100, 'android': 50},
+  results: [_failure, _warning, _pass],
+);
+
+DoctorTuiState get _runningState => DoctorTuiState(
+  session: const DoctorSession(
+    results: [_warning],
+    expandedCheckIds: {'ios.privacy'},
+    running: true,
+  ),
+  progress: DoctorTuiProgress(
+    pluginIds: const ['android', 'ios', 'web'],
+    activePluginIds: const {'ios'},
+    completedPluginIds: const {'android'},
+  ),
+  width: 80,
+  height: 24,
+  phase: DoctorTuiPhase.running,
+);
+
+DoctorTuiState get _notReadyState => DoctorTuiState(
+  session: const DoctorSession(
+    results: [_failure, _warning, _pass],
+    expandedCheckIds: {'android.signing'},
+  ),
+  report: _report,
+  width: 80,
+  height: 24,
+);
+
+DoctorTuiState get _compactState => DoctorTuiState(
+  session: const DoctorSession(
+    results: [_failure],
+    expandedCheckIds: {'android.signing'},
+  ),
+  report: _report,
+  width: 40,
+  height: 20,
+);
+
+DoctorTuiState get _constrainedState => DoctorTuiState(
+  session: const DoctorSession(
     results: [
       CheckResult(
         checkId: 'android.signing',
         status: CheckStatus.fail,
-        summary: 'Release uses debug signing.',
-        remediation: 'Configure a protected upload key.',
-      ),
-      CheckResult(
-        checkId: 'ios.privacy',
-        status: CheckStatus.warning,
-        summary: 'Review privacy descriptions.',
+        summary: 'Debug signing blocks release.',
+        evidence: ['Debug certificate.'],
+        remediation: 'Use upload key.',
       ),
     ],
-  );
+    expandedCheckIds: {'android.signing'},
+  ),
+  report: const DoctorReport(
+    score: 82,
+    threshold: 90,
+    ready: false,
+    hasCriticalFailure: true,
+    categoryScores: {},
+    results: [],
+  ),
+  width: 35,
+  height: 11,
+);
 
-  test('renders branded, focused, responsive no-color frame', () {
+void expectGolden(String name, String actual) {
+  final expected = File(
+    'packages/ready_to_ship_flutter_app/test/tui/goldens/$name.txt',
+  ).readAsStringSync();
+  expect('$actual\n', expected);
+}
+
+void main() {
+  test('renders approved running and final frames', () {
+    expectGolden(
+      'framed_brief_running_80',
+      renderDoctorFrame(_runningState, const DoctorTuiTheme(useColor: false)),
+    );
+    expectGolden(
+      'framed_brief_not_ready_80',
+      renderDoctorFrame(_notReadyState, const DoctorTuiTheme(useColor: false)),
+    );
+  });
+
+  for (final (name, state) in [
+    ('framed_brief_compact_40', _compactState),
+    ('framed_brief_constrained_35', _constrainedState),
+  ]) {
+    test('renders $name within its viewport', () {
+      final frame = renderDoctorFrame(
+        state,
+        const DoctorTuiTheme(useColor: false),
+      );
+      expectGolden(name, frame);
+      expect(
+        frame.split('\n').every((line) => visibleWidth(line) <= state.width),
+        isTrue,
+      );
+      expect(frame.split('\n'), hasLength(state.height));
+    });
+  }
+
+  test('panel functions expose focused framed boundaries', () {
+    final state = _notReadyState;
+    final layout = DoctorTuiLayout.fromViewport(state.width, state.height);
+    const theme = DoctorTuiTheme(useColor: false);
+
+    expect(renderDoctorHeader(state, layout, theme), hasLength(3));
+    expect(renderDoctorReadiness(state, layout, theme), [
+      'NOT READY  Score 82.0% · Target 90.0% · critical blocker',
+      'Counts  fail 1 · warn 1 · manual 0 · pass 1 · skip 0',
+    ]);
+    expect(renderDoctorFindings(state, layout, theme).selectedLine, 1);
+    expect(renderDoctorShortcutBar(state, layout, theme), hasLength(3));
+  });
+
+  test('selected failure retains semantic status color', () {
+    final frame = renderDoctorFrame(_notReadyState, const DoctorTuiTheme());
+    expect(frame, contains('\x1B[38;5;220m❯\x1B[0m'));
+    expect(frame, contains('\x1B[38;5;196m●\x1B[0m'));
+  });
+
+  test('expanded details fit a compact viewport', () {
     final frame = renderDoctorFrame(
-      DoctorTuiState(
-        session: DoctorSession(
-          results: report.results,
-          expandedCheckIds: {'android.signing'},
-        ),
-        report: report,
-        width: 80,
-        height: 24,
-      ),
+      _compactState,
       const DoctorTuiTheme(useColor: false),
     );
-
-    expect(frame, contains('◇ READY TO SHIP'));
-    expect(frame, contains('82.0%'));
-    expect(frame, contains('❯ android.signing'));
-    expect(frame, contains('Configure a protected upload key.'));
-    expect(frame, contains('↑↓/jk move'));
-    expect(frame, isNot(contains('\x1B[')));
-    expect(frame.split('\n').every((line) => line.length <= 80), isTrue);
+    expect(frame, contains('Evidence'));
+    expect(frame, contains('Fix'));
+    expect(frame.split('\n').every((line) => visibleWidth(line) <= 40), isTrue);
   });
 
-  test('yellow theme emits 256-color accent and compact frame', () {
+  test('renders an ASCII-only no-color frame when glyphs are disabled', () {
     final frame = renderDoctorFrame(
-      DoctorTuiState(
-        session: DoctorSession(results: report.results),
-        report: report,
-        width: 40,
-        height: 16,
-      ),
-      const DoctorTuiTheme(useColor: true),
+      _notReadyState,
+      const DoctorTuiTheme(useColor: false, useGlyphs: false),
     );
-
-    expect(frame, contains('\x1B[38;5;220m'));
-    expect(visibleWidth(frame.split('\n').first), lessThanOrEqualTo(40));
-  });
-
-  test('renders an ASCII-only frame when glyphs are disabled', () {
-    final frame = renderDoctorFrame(
-      DoctorTuiState(
-        session: DoctorSession(
-          results: report.results,
-          expandedCheckIds: {'android.signing'},
-        ),
-        report: report,
-        width: 80,
-        height: 24,
-      ),
+    final runningFrame = renderDoctorFrame(
+      _runningState.copyWith(width: 35, height: 14, showHelp: true),
       const DoctorTuiTheme(useColor: false, useGlyphs: false),
     );
 
     expect(frame.runes.every((rune) => rune <= 0x7f), isTrue);
+    expect(runningFrame.runes.every((rune) => rune <= 0x7f), isTrue);
+    expect(frame, contains('+----------------------------------+'));
+    expect(frame, isNot(contains('\x1B[')));
   });
 
-  test('keeps the focused finding and keyboard footer inside the viewport', () {
+  test('renders diagnostics and cancellation without inventing a score', () {
+    final state = DoctorTuiState(
+      session: const DoctorSession(results: [_warning]),
+      report: _report,
+      phase: DoctorTuiPhase.cancelled,
+      executionDiagnostics: const ['ios plugin exited early'],
+      width: 80,
+      height: 16,
+    );
+    final frame = renderDoctorFrame(
+      state,
+      const DoctorTuiTheme(useColor: false),
+    );
+
+    expect(frame, contains('CANCELLED'));
+    expect(frame, contains('Diagnostics: ios plugin exited early'));
+    expect(frame, isNot(contains('82')));
+    expect(frame, isNot(contains('Score')));
+  });
+
+  test('renders empty filter results, help, and search context', () {
+    final empty = DoctorTuiState(
+      session: const DoctorSession(
+        results: [_failure],
+        filter: FindingFilter.manual,
+      ),
+      width: 60,
+      height: 14,
+      showHelp: true,
+    );
+    final searching = empty.copyWith(
+      showHelp: false,
+      searching: true,
+      searchBuffer: 'sign',
+    );
+
+    final helpFrame = renderDoctorFrame(
+      empty,
+      const DoctorTuiTheme(useColor: false),
+    );
+    expect(helpFrame, contains('No findings match this view.'));
+    expect(helpFrame, contains('HELP'));
+    final searchFrame = renderDoctorFrame(
+      searching,
+      const DoctorTuiTheme(useColor: false),
+    );
+    expect(searchFrame, contains('/ sign_'));
+    expect(searchFrame.split('\n'), hasLength(14));
+  });
+
+  test('keeps a selected rendered finding line visible while scrolling', () {
     final findings = List.generate(
       20,
       (index) => CheckResult(
         checkId: 'check.$index',
         status: CheckStatus.warning,
-        summary: 'Finding $index',
+        summary:
+            'Finding $index has enough text to use a rendered summary line.',
       ),
     );
     final frame = renderDoctorFrame(
@@ -98,7 +257,7 @@ void main() {
       const DoctorTuiTheme(useColor: false),
     );
 
-    expect(frame, contains('❯ check.19'));
+    expect(frame, contains('❯ ▲ check.19'));
     expect(frame, contains('↑↓/jk move'));
     expect(frame.split('\n'), hasLength(12));
   });

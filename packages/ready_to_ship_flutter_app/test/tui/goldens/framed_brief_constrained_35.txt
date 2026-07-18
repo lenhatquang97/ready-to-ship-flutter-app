@@ -1,0 +1,11 @@
+✦ Ready to Ship
+NOT READY · Score 82% · Target 90%
+critical blocker · F1 W0 M0 P0 S0
+FINDINGS 1/1 · all
+❯ ● android.signing
+    Debug signing blocks release.
+    Evidence: Debug certificate.
+    Fix: Use upload key.
+
+───────────────────────────────────
+jk · enter · ? · q

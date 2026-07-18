@@ -1,0 +1,24 @@
+╭──────────────────────────────────╮
+│ ✦ Ready to Ship · Flutter Doctor │
+╰──────────────────────────────────╯
+NOT READY  Score 82.0% · Target 90.0% · critical blocker
+Counts  fail 1 · warn 1 · manual 0 · pass 1 · skip 0
+FINDINGS 3/3 · all
+❯ ● android.signing
+    Release uses debug signing and cannot be submitted safely.
+    Plugin: android
+    Evidence: Archive is signed with the debug certificate.
+    Impact: Store submission is blocked.
+    Fix: Configure a protected upload key before release.
+    Duration: 42 ms
+  ▲ ios.privacy
+    Review privacy descriptions before the App Store submission.
+  ✓ flutter.tests
+    All release tests passed.
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+↑↓/jk move · enter inspect · f filter · / search
+y copy · r rerun · ? help · q quit
