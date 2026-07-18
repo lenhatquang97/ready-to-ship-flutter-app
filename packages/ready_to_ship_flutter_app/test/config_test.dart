@@ -44,4 +44,53 @@ plugins:
       throwsA(isA<FormatException>()),
     );
   });
+
+  test('activates bundled policy intelligence without mutating config', () {
+    final original = ProjectConfig(plugins: const []);
+
+    final execution = original.withBundledPolicyIntelligence();
+
+    expect(execution.plugins.map((plugin) => plugin.id), [
+      'policy_intelligence',
+    ]);
+    expect(execution.plugins.single.command, ['@bundled:policy_intelligence']);
+    expect(original.plugins, isEmpty);
+    expect(original.toJson()['plugins'], isEmpty);
+  });
+
+  test(
+    'copyWith preserves all policy fields and avoids duplicate activation',
+    () {
+      const configuredPolicy = PluginConfig(
+        id: 'policy_intelligence',
+        command: ['custom-policy'],
+        configuration: {'model': 'custom-model'},
+      );
+      final original = ProjectConfig(
+        threshold: 94,
+        platforms: const {'android'},
+        networkAllowed: true,
+        weightOverrides: const {'android.target_api': 8},
+        plugins: const [configuredPolicy],
+        attestations: const {
+          'release': {'approved': true},
+        },
+        acceptedPolicies: const [
+          {'id': 'accepted-policy'},
+        ],
+      );
+
+      final copied = original.copyWith(plugins: const [configuredPolicy]);
+      final execution = original.withBundledPolicyIntelligence();
+
+      expect(copied.threshold, original.threshold);
+      expect(copied.platforms, original.platforms);
+      expect(copied.networkAllowed, original.networkAllowed);
+      expect(copied.weightOverrides, original.weightOverrides);
+      expect(copied.attestations, original.attestations);
+      expect(copied.acceptedPolicies, original.acceptedPolicies);
+      expect(execution, same(original));
+      expect(execution.plugins, [same(configuredPolicy)]);
+    },
+  );
 }

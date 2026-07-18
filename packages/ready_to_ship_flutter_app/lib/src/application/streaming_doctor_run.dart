@@ -7,6 +7,7 @@ import '../config.dart';
 import '../plugin_client.dart';
 import '../redaction.dart';
 import 'cancellation_token.dart';
+import 'policy_app_snapshot.dart';
 
 final class StreamingDoctorRun implements DoctorRun {
   StreamingDoctorRun({
@@ -36,8 +37,16 @@ final class StreamingDoctorRun implements DoctorRun {
     final results = <CheckResult>[];
     final diagnostics = <String>[];
     controller.add(DoctorRunStarted(config.plugins.map((p) => p.id).toList()));
-    final futures = <Future<void>>[];
+    PluginConfig? policyConfig;
     for (final pluginConfig in config.plugins) {
+      if (pluginConfig.id == 'policy_intelligence') {
+        policyConfig = pluginConfig;
+      }
+    }
+    final futures = <Future<void>>[];
+    for (final pluginConfig in config.plugins.where(
+      (plugin) => plugin.id != 'policy_intelligence',
+    )) {
       if (_token.isCancelled) break;
       final client = clients[pluginConfig.id];
       if (client == null) {
@@ -78,6 +87,31 @@ final class StreamingDoctorRun implements DoctorRun {
       );
     }
     await Future.wait(futures);
+    if (policyConfig != null && !_token.isCancelled) {
+      final client = clients[policyConfig.id];
+      if (client == null) {
+        final message =
+            'Plugin ${policyConfig.id} is configured but unavailable.';
+        diagnostics.add(message);
+        controller.add(PluginRunFailed(policyConfig.id, message));
+      } else {
+        definitions.addAll(client.manifest.checks);
+        controller.add(PluginRunStarted(policyConfig.id));
+        final snapshot = buildPolicyAppSnapshot(
+          results: List<CheckResult>.unmodifiable(results),
+          secretValues: secretValues,
+        );
+        await _runPlugin(
+          request,
+          policyConfig,
+          client,
+          results,
+          diagnostics,
+          controller,
+          additionalConfiguration: {'appSnapshot': snapshot.toJson()},
+        );
+      }
+    }
     if (_token.isCancelled) {
       controller.add(const DoctorRunCancelled());
     } else {
@@ -102,8 +136,9 @@ final class StreamingDoctorRun implements DoctorRun {
     PluginClient client,
     List<CheckResult> results,
     List<String> diagnostics,
-    StreamController<DoctorRunEvent> controller,
-  ) async {
+    StreamController<DoctorRunEvent> controller, {
+    Map<String, Object?> additionalConfiguration = const {},
+  }) async {
     try {
       final pluginResults = await client.check(
         CheckRequest(
@@ -115,6 +150,7 @@ final class StreamingDoctorRun implements DoctorRun {
             ...pluginConfig.configuration,
             'attestations': config.attestations,
             'acceptedPolicies': config.acceptedPolicies,
+            ...additionalConfiguration,
           },
         ),
       );

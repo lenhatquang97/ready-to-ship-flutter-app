@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:ready_to_ship_core/ready_to_ship_core.dart';
 import 'package:ready_to_ship_flutter_app/ready_to_ship_flutter_app.dart';
 import 'package:ready_to_ship_plugin_sdk/ready_to_ship_plugin_sdk.dart';
@@ -168,4 +170,119 @@ void main() {
     expect(frame, contains('Active: policy_hidden_intelligence'));
     expect(frame, contains('Checking policy_hidden_intelligence…'));
   });
+
+  test(
+    'stream emits policy activity only after deterministic completion',
+    () async {
+      final gate = Completer<void>();
+      final independentStarted = Completer<void>();
+      CheckRequest? policyRequest;
+      final run = StreamingDoctorRun(
+        config: ProjectConfig(
+          networkAllowed: true,
+          plugins: const [
+            PluginConfig(id: 'android', command: ['android']),
+            PluginConfig(id: 'policy_intelligence', command: ['policy']),
+          ],
+        ),
+        clients: {
+          'android': _EventPluginClient(
+            manifest: _eventManifest(
+              id: 'android',
+              checkId: 'android.application_id',
+            ),
+            check: (request) async {
+              independentStarted.complete();
+              await gate.future;
+              return const [
+                CheckResult(
+                  checkId: 'android.application_id',
+                  status: CheckStatus.pass,
+                  summary: 'Application ID set',
+                  metadata: {'applicationId': 'dev.ready.app'},
+                ),
+              ];
+            },
+          ),
+          'policy_intelligence': _EventPluginClient(
+            manifest: _eventManifest(
+              id: 'policy_intelligence',
+              checkId: 'policy.store_updates',
+              requiresNetwork: true,
+            ),
+            check: (request) async {
+              policyRequest = request;
+              return const [
+                CheckResult(
+                  checkId: 'policy.store_updates',
+                  status: CheckStatus.pass,
+                  summary: 'Policy current',
+                ),
+              ];
+            },
+          ),
+        },
+      );
+
+      final eventsFuture = run
+          .execute(const DoctorRunRequest(projectRoot: '/tmp/app'))
+          .toList();
+      await independentStarted.future;
+      gate.complete();
+      final events = await eventsFuture;
+      final activity = <String>[
+        for (final event in events)
+          if (event is PluginRunStarted)
+            '${event.pluginId}:start'
+          else if (event is PluginRunCompleted)
+            '${event.pluginId}:done',
+      ];
+
+      expect(activity, [
+        'android:start',
+        'android:done',
+        'policy_intelligence:start',
+        'policy_intelligence:done',
+      ]);
+      expect(
+        (policyRequest!.configuration['appSnapshot'] as Map)['applicationId'],
+        'dev.ready.app',
+      );
+    },
+  );
+}
+
+PluginManifest _eventManifest({
+  required String id,
+  required String checkId,
+  bool requiresNetwork = false,
+}) => PluginManifest(
+  id: id,
+  name: id,
+  version: '1.0.0',
+  protocolVersion: protocolVersion,
+  supportedPlatforms: const {'android'},
+  requiresNetwork: requiresNetwork,
+  checks: [
+    CheckDefinition(
+      id: checkId,
+      title: checkId,
+      category: 'test',
+      defaultWeight: 1,
+    ),
+  ],
+);
+
+typedef _EventCheck = Future<List<CheckResult>> Function(CheckRequest request);
+
+final class _EventPluginClient implements PluginClient {
+  _EventPluginClient({required this.manifest, required _EventCheck check})
+    : _check = check;
+
+  @override
+  final PluginManifest manifest;
+  final _EventCheck _check;
+
+  @override
+  Future<List<CheckResult>> check(CheckRequest request) => _check(request);
 }

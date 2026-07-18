@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:path/path.dart' as p;
 import 'package:ready_to_ship_flutter_app/ready_to_ship_flutter_app.dart';
 import 'package:test/test.dart';
 
@@ -34,16 +35,21 @@ void main() {
     File('${project.path}/ready_to_ship.lock').writeAsStringSync(
       jsonEncode({'schemaVersion': '1.0.0', 'plugins': <Object?>[]}),
     );
-    final out = StringBuffer();
-    final exitCode = await runCli(
-      const ['doctor', '--format', 'json'],
-      currentDirectory: project.path,
-      out: out,
-      err: StringBuffer(),
+    final bin = p.absolute(
+      'packages/ready_to_ship_flutter_app/bin/ready_to_ship_flutter_app.dart',
+    );
+    final environment = Map<String, String>.of(Platform.environment)
+      ..remove('OPENAI_API_KEY');
+    final process = await Process.run(
+      Platform.resolvedExecutable,
+      [bin, 'doctor', '--format', 'json'],
+      workingDirectory: project.path,
+      environment: environment,
+      includeParentEnvironment: false,
     );
 
-    expect(exitCode, 1);
-    expect((jsonDecode(out.toString()) as Map)['ready'], isFalse);
+    expect(process.exitCode, 1, reason: process.stderr as String);
+    expect((jsonDecode(process.stdout as String) as Map)['ready'], isFalse);
   });
 
   test(

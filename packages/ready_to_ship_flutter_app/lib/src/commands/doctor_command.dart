@@ -17,17 +17,22 @@ import '../presentation/tui/doctor_tui_state.dart';
 import '../process_plugin_client.dart';
 
 typedef PluginCommandResolver = List<String> Function(List<String> command);
+typedef PluginClientLoader =
+    Future<PluginClient> Function(List<String> command);
 
 final class DoctorCommand {
   DoctorCommand({
     required this.resolvePluginCommand,
+    PluginClientLoader? pluginClientLoader,
     InteractiveDoctorRunner? interactiveDoctorRunner,
     Map<String, String>? environment,
-  }) : interactiveDoctorRunner =
+  }) : pluginClientLoader = pluginClientLoader ?? _loadPluginClient,
+       interactiveDoctorRunner =
            interactiveDoctorRunner ?? _runInteractiveDoctor,
        environment = environment ?? Platform.environment;
 
   final PluginCommandResolver resolvePluginCommand;
+  final PluginClientLoader pluginClientLoader;
   final InteractiveDoctorRunner interactiveDoctorRunner;
   final Map<String, String> environment;
 
@@ -46,6 +51,10 @@ final class DoctorCommand {
       return 2;
     }
     final config = ProjectConfig.fromYaml(configFile.readAsStringSync());
+    final apiKey = environment['OPENAI_API_KEY'];
+    final executionConfig = apiKey != null && apiKey.trim().isNotEmpty
+        ? config.withBundledPolicyIntelligence()
+        : config;
     final lockFile = File('$root/ready_to_ship.lock');
     if (!lockFile.existsSync()) {
       err.writeln(
@@ -74,8 +83,8 @@ final class DoctorCommand {
         continue;
       }
       try {
-        final client = await ProcessPluginClient.load(
-          command: resolvePluginCommand(plugin.command),
+        final client = await pluginClientLoader(
+          resolvePluginCommand(plugin.command),
         );
         if (locked['version'] != client.manifest.version ||
             locked['protocol'] != client.manifest.protocolVersion) {
@@ -89,6 +98,18 @@ final class DoctorCommand {
         clients[plugin.id] = client;
       } on Object catch (error) {
         err.writeln('Could not load plugin ${plugin.id}: $error');
+      }
+    }
+    if (!identical(executionConfig, config)) {
+      final bundledPolicy = executionConfig.plugins.singleWhere(
+        (plugin) => plugin.id == 'policy_intelligence',
+      );
+      try {
+        clients[bundledPolicy.id] = await pluginClientLoader(
+          resolvePluginCommand(bundledPolicy.command),
+        );
+      } on Object catch (error) {
+        err.writeln('Could not load plugin ${bundledPolicy.id}: $error');
       }
     }
     if (arguments['tui'] as bool && arguments['no-tui'] as bool) {
@@ -120,7 +141,7 @@ final class DoctorCommand {
     if (mode == DoctorPresentationMode.tui) {
       return interactiveDoctorRunner(
         StreamingDoctorRun(
-          config: config,
+          config: executionConfig,
           clients: clients,
           secretValues: secretValues,
         ),
@@ -134,7 +155,7 @@ final class DoctorCommand {
     }
     final report = await DoctorService().run(
       projectRoot: root,
-      config: config,
+      config: executionConfig,
       clients: clients,
       offline: offline,
       secretValues: secretValues,
@@ -148,6 +169,9 @@ final class DoctorCommand {
     return report.ready ? 0 : 1;
   }
 }
+
+Future<PluginClient> _loadPluginClient(List<String> command) =>
+    ProcessPluginClient.load(command: command);
 
 Future<int> _runInteractiveDoctor(
   DoctorRun run,

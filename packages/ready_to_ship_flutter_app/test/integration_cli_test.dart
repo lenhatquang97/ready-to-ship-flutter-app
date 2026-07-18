@@ -14,13 +14,20 @@ void main() {
       final bin = p.absolute(
         'packages/ready_to_ship_flutter_app/bin/ready_to_ship_flutter_app.dart',
       );
+      final configFile = File('${project.path}/.ready_to_ship.yaml');
+      final lockFile = File('${project.path}/ready_to_ship.lock');
+      final configBytes = configFile.readAsStringSync();
+      final lockBytes = lockFile.readAsStringSync();
+      final environment = Map<String, String>.of(Platform.environment)
+        ..remove('OPENAI_API_KEY');
 
-      final process = await Process.run(Platform.resolvedExecutable, [
-        bin,
-        'doctor',
-        '--format',
-        'json',
-      ], workingDirectory: project.path);
+      final process = await Process.run(
+        Platform.resolvedExecutable,
+        [bin, 'doctor', '--format', 'json'],
+        workingDirectory: project.path,
+        environment: environment,
+        includeParentEnvironment: false,
+      );
 
       expect(process.stderr, isEmpty);
       expect(process.exitCode, 0);
@@ -28,6 +35,8 @@ void main() {
       expect(report['ready'], isTrue);
       expect(report['score'], 100);
       expect((report['results'] as List).length, greaterThan(10));
+      expect(configFile.readAsStringSync(), configBytes);
+      expect(lockFile.readAsStringSync(), lockBytes);
     },
   );
 }

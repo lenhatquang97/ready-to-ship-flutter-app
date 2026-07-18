@@ -89,6 +89,31 @@ final class ProjectConfig {
   final Map<String, Map<String, Object?>> attestations;
   final List<Map<String, Object?>> acceptedPolicies;
 
+  ProjectConfig copyWith({List<PluginConfig>? plugins}) => ProjectConfig(
+    threshold: threshold,
+    platforms: platforms,
+    networkAllowed: networkAllowed,
+    weightOverrides: weightOverrides,
+    plugins: plugins ?? this.plugins,
+    attestations: attestations,
+    acceptedPolicies: acceptedPolicies,
+  );
+
+  ProjectConfig withBundledPolicyIntelligence() {
+    if (plugins.any((plugin) => plugin.id == 'policy_intelligence')) {
+      return this;
+    }
+    return copyWith(
+      plugins: List<PluginConfig>.unmodifiable([
+        ...plugins,
+        const PluginConfig(
+          id: 'policy_intelligence',
+          command: ['@bundled:policy_intelligence'],
+        ),
+      ]),
+    );
+  }
+
   Map<String, Object?> toJson() => {
     'threshold': threshold,
     'platforms': platforms.toList()..sort(),
