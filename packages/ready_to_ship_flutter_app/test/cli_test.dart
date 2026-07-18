@@ -46,6 +46,41 @@ void main() {
     expect((jsonDecode(out.toString()) as Map)['ready'], isFalse);
   });
 
+  test(
+    'doctor dispatches the interactive presenter for a capable TTY',
+    () async {
+      File(
+        '${project.path}/.ready_to_ship.yaml',
+      ).writeAsStringSync(jsonEncode({'plugins': <Object?>[]}));
+      File('${project.path}/ready_to_ship.lock').writeAsStringSync(
+        jsonEncode({'schemaVersion': '1.0.0', 'plugins': <Object?>[]}),
+      );
+      var invoked = false;
+
+      final exitCode = await runCli(
+        const ['doctor', '--tui'],
+        currentDirectory: project.path,
+        out: StringBuffer(),
+        err: StringBuffer(),
+        terminalCapabilities: const TerminalCapabilities(
+          isInputTty: true,
+          isOutputTty: true,
+          term: 'xterm-256color',
+          noColor: false,
+          supportsAnsi: true,
+        ),
+        interactiveDoctorRunner: (run, request, initialState, useColor) async {
+          invoked = true;
+          expect(useColor, isTrue);
+          return 7;
+        },
+      );
+
+      expect(invoked, isTrue);
+      expect(exitCode, 7);
+    },
+  );
+
   test('invalid config returns execution error exit code', () async {
     File(
       '${project.path}/.ready_to_ship.yaml',

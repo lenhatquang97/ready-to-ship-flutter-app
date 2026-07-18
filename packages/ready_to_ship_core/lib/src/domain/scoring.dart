@@ -42,8 +42,9 @@ DoctorReport calculateReport({
       (value) => value + weight * factor,
       ifAbsent: () => weight * factor,
     );
-    if (definition.critical && result.status == CheckStatus.fail)
+    if (definition.critical && result.status == CheckStatus.fail) {
       criticalFailure = true;
+    }
   }
   final score = possible == 0 ? 0.0 : earned / possible * 100;
   evaluatedResults.addAll(

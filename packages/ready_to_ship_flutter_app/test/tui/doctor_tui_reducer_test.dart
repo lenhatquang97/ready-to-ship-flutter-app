@@ -1,0 +1,55 @@
+import 'package:ready_to_ship_core/ready_to_ship_core.dart';
+import 'package:ready_to_ship_flutter_app/ready_to_ship_flutter_app.dart';
+import 'package:ready_to_ship_plugin_sdk/ready_to_ship_plugin_sdk.dart';
+import 'package:test/test.dart';
+
+void main() {
+  const results = [
+    CheckResult(
+      checkId: 'android.signing',
+      status: CheckStatus.fail,
+      summary: 'Debug signing',
+    ),
+    CheckResult(
+      checkId: 'ios.privacy',
+      status: CheckStatus.warning,
+      summary: 'Review privacy',
+    ),
+  ];
+
+  test('keyboard navigation and expansion reduce pure state', () {
+    var state = DoctorTuiState(session: const DoctorSession(results: results));
+    state = reduceDoctorTui(state, mapDoctorKey('j', state));
+    expect(state.session.selectedFinding?.checkId, 'ios.privacy');
+    state = reduceDoctorTui(state, mapDoctorKey('enter', state));
+    expect(state.session.expandedCheckIds, {'ios.privacy'});
+  });
+
+  test('filter cycles and search accepts typed text', () {
+    var state = DoctorTuiState(session: const DoctorSession(results: results));
+    state = reduceDoctorTui(state, mapDoctorKey('f', state));
+    expect(state.session.filter, FindingFilter.blockers);
+    state = reduceDoctorTui(state, mapDoctorKey('/', state));
+    state = reduceDoctorTui(state, mapDoctorKey('p', state));
+    state = reduceDoctorTui(state, mapDoctorKey('enter', state));
+    expect(state.searching, isFalse);
+    expect(state.session.query, 'p');
+  });
+
+  test('copy, rerun, help, resize, and quit set explicit intents', () {
+    var state = DoctorTuiState(session: const DoctorSession(results: results));
+    state = reduceDoctorTui(state, mapDoctorKey('y', state));
+    expect(state.copyRequested, isTrue);
+    state = reduceDoctorTui(state, mapDoctorKey('r', state));
+    expect(state.rerunRequested, isTrue);
+    state = reduceDoctorTui(state, mapDoctorKey('?', state));
+    expect(state.showHelp, isTrue);
+    state = reduceDoctorTui(state, const ResizeTuiAction(40, 16));
+    expect((state.width, state.height), (40, 16));
+    state = reduceDoctorTui(state, mapDoctorKey('q', state));
+    expect(state.showCancelConfirmation, isTrue);
+    state = reduceDoctorTui(state, mapDoctorKey('y', state));
+    expect(state.cancelRequested, isTrue);
+    expect(state.quitRequested, isTrue);
+  });
+}

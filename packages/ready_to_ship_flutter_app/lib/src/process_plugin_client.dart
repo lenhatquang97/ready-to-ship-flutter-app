@@ -33,23 +33,76 @@ final class PluginException implements Exception {
   String toString() => 'PluginException: $message';
 }
 
-final class ProcessPluginClient implements PluginClient {
+final class ProcessPluginGateway {
+  final Set<Process> _active = {};
+
+  Future<CommandOutput> execute(
+    List<String> command, {
+    String? input,
+    Duration timeout = const Duration(minutes: 5),
+  }) async {
+    final process = await Process.start(
+      command.first,
+      command.skip(1).toList(),
+    );
+    _active.add(process);
+    if (input != null) process.stdin.writeln(input);
+    await process.stdin.close();
+    try {
+      final values = await Future.wait<Object>([
+        process.stdout.transform(utf8.decoder).join(),
+        process.stderr.transform(utf8.decoder).join(),
+        process.exitCode,
+      ]).timeout(timeout);
+      return CommandOutput(
+        stdout: values[0] as String,
+        stderr: values[1] as String,
+        exitCode: values[2] as int,
+      );
+    } on TimeoutException {
+      process.kill();
+      throw PluginException('Process timed out after ${timeout.inSeconds}s.');
+    } finally {
+      _active.remove(process);
+    }
+  }
+
+  Future<void> cancel() async {
+    final processes = _active.toList(growable: false);
+    for (final process in processes) {
+      process.kill();
+    }
+    await Future.wait([
+      for (final process in processes) process.exitCode.catchError((_) => -1),
+    ]);
+  }
+}
+
+final class ProcessPluginClient implements CancellablePluginClient {
   ProcessPluginClient._({
     required this.manifest,
     required this.command,
     required this.executor,
     required this.maxOutputBytes,
     required this.timeout,
+    required this.gateway,
   });
 
   static Future<ProcessPluginClient> load({
     required List<String> command,
-    CommandExecutor executor = executeCommand,
+    CommandExecutor? executor,
+    ProcessPluginGateway? gateway,
     int maxOutputBytes = 1024 * 1024,
     Duration timeout = const Duration(minutes: 5),
   }) async {
     if (command.isEmpty) throw const PluginException('Command is empty.');
-    final output = await executor([...command, '--manifest'], timeout: timeout);
+    final ownedGateway =
+        gateway ?? (executor == null ? ProcessPluginGateway() : null);
+    final commandExecutor = executor ?? ownedGateway!.execute;
+    final output = await commandExecutor([
+      ...command,
+      '--manifest',
+    ], timeout: timeout);
     _validateOutput(output, maxOutputBytes);
     try {
       final manifest = PluginManifest.fromJson(
@@ -58,9 +111,10 @@ final class ProcessPluginClient implements PluginClient {
       return ProcessPluginClient._(
         manifest: manifest,
         command: command,
-        executor: executor,
+        executor: commandExecutor,
         maxOutputBytes: maxOutputBytes,
         timeout: timeout,
+        gateway: ownedGateway,
       );
     } on Object catch (error) {
       throw PluginException('Invalid manifest JSON: $error');
@@ -73,6 +127,7 @@ final class ProcessPluginClient implements PluginClient {
   final CommandExecutor executor;
   final int maxOutputBytes;
   final Duration timeout;
+  final ProcessPluginGateway? gateway;
 
   @override
   Future<List<CheckResult>> check(CheckRequest request) async {
@@ -100,6 +155,9 @@ final class ProcessPluginClient implements PluginClient {
     }
   }
 
+  @override
+  Future<void> cancel() => gateway?.cancel() ?? Future<void>.value();
+
   static void _validateOutput(CommandOutput output, int maxOutputBytes) {
     if (output.exitCode != 0) {
       throw PluginException(
@@ -116,23 +174,4 @@ Future<CommandOutput> executeCommand(
   List<String> command, {
   String? input,
   Duration timeout = const Duration(minutes: 5),
-}) async {
-  final process = await Process.start(command.first, command.skip(1).toList());
-  if (input != null) process.stdin.writeln(input);
-  await process.stdin.close();
-  try {
-    final values = await Future.wait<Object>([
-      process.stdout.transform(utf8.decoder).join(),
-      process.stderr.transform(utf8.decoder).join(),
-      process.exitCode,
-    ]).timeout(timeout);
-    return CommandOutput(
-      stdout: values[0] as String,
-      stderr: values[1] as String,
-      exitCode: values[2] as int,
-    );
-  } on TimeoutException {
-    process.kill();
-    throw PluginException('Process timed out after ${timeout.inSeconds}s.');
-  }
-}
+}) => ProcessPluginGateway().execute(command, input: input, timeout: timeout);

@@ -10,6 +10,7 @@ executables:
 dependencies:
   args: ^2.7.0
   crypto: ^3.0.7
+  dart_tui: ^1.0.0
   http: ^1.6.0
   path: ^1.9.1
   ready_to_ship_plugin_sdk: ^0.1.0
