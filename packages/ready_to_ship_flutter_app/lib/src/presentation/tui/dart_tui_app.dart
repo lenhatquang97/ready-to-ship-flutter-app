@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:dart_tui/dart_tui.dart';
 import 'package:ready_to_ship_core/ready_to_ship_core.dart';
@@ -146,6 +147,9 @@ final class DartTuiDoctorApp {
     program = Program(
       options: const ProgramOptions(altScreen: true, hideCursor: true),
       programOptions: [
+        // Bypass dart_tui's cached broadcast stdin stream. A cached broadcast
+        // keeps the Dart event loop alive after the last UI subscription ends.
+        withInput(stdin),
         withColorProfile(
           useColor ? ColorProfile.ansi256 : ColorProfile.noColor,
         ),
