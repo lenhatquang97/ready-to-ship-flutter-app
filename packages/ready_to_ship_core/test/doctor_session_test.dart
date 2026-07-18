@@ -31,7 +31,7 @@ void main() {
     for (var i = 0; i < 20; i++) {
       session = session.reduce(const MoveSelectionIntent(1));
     }
-    expect(session.selectedFinding?.checkId, 'manual.store');
+    expect(session.selectedFinding?.checkId, 'core.pass');
 
     session = session.reduce(const SetFilterIntent(FindingFilter.blockers));
     expect(session.visibleFindings.single.checkId, 'android.signing');
@@ -46,11 +46,81 @@ void main() {
     expect(session.visibleFindings.single.checkId, 'ios.warning');
   });
 
+  test('groups severity while preserving arrival order within a group', () {
+    final visible = const DoctorSession(
+      results: [
+        CheckResult(
+          checkId: 'pass.1',
+          status: CheckStatus.pass,
+          summary: 'Pass',
+        ),
+        CheckResult(
+          checkId: 'warn.1',
+          status: CheckStatus.warning,
+          summary: 'Warn 1',
+        ),
+        CheckResult(
+          checkId: 'fail.1',
+          status: CheckStatus.fail,
+          summary: 'Fail',
+        ),
+        CheckResult(
+          checkId: 'warn.2',
+          status: CheckStatus.warning,
+          summary: 'Warn 2',
+        ),
+        CheckResult(
+          checkId: 'manual.1',
+          status: CheckStatus.manual,
+          summary: 'Manual',
+        ),
+        CheckResult(
+          checkId: 'skip.1',
+          status: CheckStatus.skipped,
+          summary: 'Skip',
+        ),
+      ],
+    ).visibleFindings;
+
+    expect(visible.map((result) => result.checkId), [
+      'fail.1',
+      'warn.1',
+      'warn.2',
+      'manual.1',
+      'pass.1',
+      'skip.1',
+    ]);
+  });
+
+  test('keeps selection on the same check when new results arrive', () {
+    final session = const DoctorSession(results: results, selectedIndex: 1)
+        .reduce(
+          const ReplaceResultsIntent([
+            ...results,
+            CheckResult(
+              checkId: 'android.new_failure',
+              status: CheckStatus.fail,
+              summary: 'New failure',
+            ),
+          ], running: true),
+        );
+
+    expect(session.selectedFinding?.checkId, 'ios.warning');
+  });
+
   test('toggle expansion uses stable check ids', () {
-    var session = const DoctorSession(results: results, selectedIndex: 1);
+    var session = const DoctorSession(results: results);
     session = session.reduce(const ToggleSelectedIntent());
     expect(session.expandedCheckIds, {'android.signing'});
     session = session.reduce(const ToggleSelectedIntent());
+    expect(session.expandedCheckIds, isEmpty);
+  });
+
+  test('sets selected expansion explicitly', () {
+    var session = const DoctorSession(results: results);
+    session = session.reduce(const SetSelectedExpansionIntent(true));
+    expect(session.expandedCheckIds, {'android.signing'});
+    session = session.reduce(const SetSelectedExpansionIntent(false));
     expect(session.expandedCheckIds, isEmpty);
   });
 
